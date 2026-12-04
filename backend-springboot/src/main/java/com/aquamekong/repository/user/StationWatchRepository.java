@@ -12,6 +12,10 @@ public interface StationWatchRepository extends JpaRepository<StationWatch, Long
     @EntityGraph(attributePaths = {"station", "fieldProfile"})
     List<StationWatch> findByUserIdOrderByCreatedAtAsc(Long userId);
 
+    /** Theo dõi của một tài khoản kèm giai đoạn cây của ruộng, dùng khi lập bản tin HTX */
+    @EntityGraph(attributePaths = {"station", "fieldProfile.crop.stages"})
+    List<StationWatch> findDetailedByUserIdOrderByCreatedAtAsc(Long userId);
+
     /** Theo dõi đặt tay của tài khoản ở trạm này (không tính theo dõi tạo từ hồ sơ ruộng) */
     Optional<StationWatch> findByUserIdAndStationIdAndFieldProfileIsNull(Long userId, Long stationId);
 
