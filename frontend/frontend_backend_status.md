@@ -116,6 +116,19 @@ Tài liệu này liệt kê các tính năng trên Frontend, endpoint Backend t�
 - **Rule cảnh báo:** `GET/POST/DELETE /api/v1/alerts/rules` (POST có `id` là sửa). Backend validate trạm, chỉ số, toán tử và ngưỡng. Hệ thống **chỉ sinh cảnh báo khi có rule đang bật**.
 - **Trạm:** `POST/PUT /api/v1/stations` 🛠️; `DELETE` 🔑, thao tác này xoá dây chuyền số đo và cảnh báo của trạm. Muốn tạm dừng trạm thì dùng trạng thái "Ngừng hoạt động".
 - **Người dùng:** `GET/POST /api/v1/users`, `PUT /users/{id}/status`, `POST/DELETE /users/{id}/roles` 🔑. ADMIN không thể tự khoá hoặc tự gỡ quyền của mình, và hệ thống không cho gỡ ADMIN cuối cùng.
+- **API đối tác:** Tab "API đối tác" trong `/admin` (chỉ 🔑) gọi `/api/v1/admin/partner-keys/**` để cấp khoá `amk_` (chỉ hiện một lần), thu hồi khoá, chỉnh gói và hạn mức, xem lượt dùng 14 ngày và quản lý webhook HMAC-SHA256.
+
+---
+
+### 9. API cho doanh nghiệp và dự án (Partner API)
+- **Trang hướng dẫn:** `/developers` 🌐 (`pages/DevelopersPage.tsx`, đọc cấu hình công khai `GET /api/v1/developers/config`), có ví dụ `curl` theo trạm, hướng dẫn xác thực chữ ký webhook HMAC-SHA256 và liên kết tới Swagger UI nhóm Partner (`/swagger-ui/index.html?urls.primaryName=Partner%20API%20(v1)`).
+- **Endpoints đối tác** (`/api/partner/v1/**`, chỉ `GET`, xác thực qua `X-API-Key` với role riêng `ROLE_PARTNER`):
+  - `GET /api/partner/v1/stations` (kèm độ mặn trung bình ngày mới nhất)
+  - `GET /api/partner/v1/forecasts/station/{stationId}` và `/forecasts/station/{stationId}/range`
+  - `GET /api/partner/v1/measurements/station/{stationId}/daily` (trung bình theo ngày, luôn mở)
+  - `GET /api/partner/v1/measurements/station/{stationId}/raw` (mặc định trả 403 cho tới khi bật cờ `PARTNER_RAW_MEASUREMENTS_ENABLED=true` sau văn bản đồng ý của RYNAN)
+  - `GET /api/partner/v1/exports/measurements.csv` và `/exports/forecasts.csv` (dấu phẩy, UTF-8 có BOM, giới hạn tối đa 90 ngày)
+- Giới hạn lượt gọi theo phút trong bộ nhớ và hạn mức ngày ghi gộp định kỳ về `partner_api_usage_daily`, vượt hạn mức trả HTTP 429 kèm `Retry-After`. Webhook kiểm tra HTTPS và chặn IP nội bộ sau khi phân giải DNS.
 
 ---
 
