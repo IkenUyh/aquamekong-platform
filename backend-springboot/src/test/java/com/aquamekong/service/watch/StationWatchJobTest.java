@@ -291,4 +291,41 @@ class StationWatchJobTest {
         assertThat(sent.getValue().title()).isEqualTo("Cảnh báo mặn: Mỹ Tho");
         assertThat(manual.getPlanDigest()).isNull();
     }
+
+    @Test
+    void planFailureKeepsTheDigestAndStillReportsTheThreshold() {
+        reading(5.0); // vượt ngưỡng 4‰
+        StationWatch watch = riceFieldWatch(4.0, false);
+        String before = ActionPlan.digest(List.of(store(TODAY.plusDays(3))));
+        watch.setPlanDigest(before);
+        when(watchRepository.findAllByOrderByStationIdAsc()).thenReturn(List.of(watch));
+        when(fieldPlanService.plan(eq(watch.getFieldProfile()), any(), any(), any()))
+                .thenThrow(new IllegalStateException("dữ liệu ruộng hỏng"));
+
+        new StationWatchJob(watchRepository, watchService, pushService, fieldPlanService).check();
+
+        ArgumentCaptor<PushMessage> sent = ArgumentCaptor.forClass(PushMessage.class);
+        verify(pushService, times(1)).notifyUser(eq(10L), sent.capture());
+        assertThat(sent.getValue().title()).isEqualTo("Cảnh báo mặn: Mỹ Tho");
+        // Không xoá dấu vân tay cũ: lượt sau lập được kế hoạch thì vẫn so được với lần trước
+        assertThat(watch.getPlanDigest()).isEqualTo(before);
+        assertThat(watch.isForecastExceeding()).isTrue();
+        verify(watchRepository).saveAll(List.of(watch));
+    }
+
+    @Test
+    void oneBrokenWatchDoesNotStopTheOthers() {
+        reading(2.5);
+        // Theo dõi hỏng (mất trạm) đứng trước: lượt chạy vẫn so và báo theo dõi sau
+        StationWatch broken = StationWatch.builder().id(5L).user(User.builder().id(20L).build())
+                .threshold(2.0).crop("Lúa").build();
+        StationWatch ok = watch(2, 11, 2.0, false);
+        when(watchRepository.findAllByOrderByStationIdAsc()).thenReturn(List.of(broken, ok));
+
+        new StationWatchJob(watchRepository, watchService, pushService, fieldPlanService).check();
+
+        verify(pushService).notifyUser(eq(11L), any());
+        verify(pushService, never()).notifyUser(eq(20L), any());
+        verify(watchRepository).saveAll(List.of(ok));
+    }
 }
