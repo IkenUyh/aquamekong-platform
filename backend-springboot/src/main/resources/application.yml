@@ -150,3 +150,15 @@ app:
       email: ${ADMIN_EMAIL:admin@aquamekong.local}
       # Để trống: sinh mật khẩu ngẫu nhiên và in ra log một lần khi tạo admin
       password: ${ADMIN_PASSWORD:}
+  # API cho doanh nghiệp và dự án (/api/partner/v1/**)
+  partner:
+    # Dữ liệu cảm biến thuộc RYNAN: mặc định tắt số đo thô theo giờ; chỉ bật khi có văn bản đồng ý của RYNAN
+    raw-measurements-enabled: ${PARTNER_RAW_MEASUREMENTS_ENABLED:false}
+    max-export-days: ${PARTNER_MAX_EXPORT_DAYS:90}
+    usage-flush-interval-ms: ${PARTNER_USAGE_FLUSH_INTERVAL_MS:30000}
+    webhook:
+      connect-timeout-ms: ${PARTNER_WEBHOOK_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${PARTNER_WEBHOOK_READ_TIMEOUT_MS:10000}
+      max-attempts: ${PARTNER_WEBHOOK_MAX_ATTEMPTS:3}
+      retry-backoff-ms: ${PARTNER_WEBHOOK_RETRY_BACKOFF_MS:1000}
+      max-webhooks-per-key: ${PARTNER_WEBHOOK_MAX_PER_KEY:20}
