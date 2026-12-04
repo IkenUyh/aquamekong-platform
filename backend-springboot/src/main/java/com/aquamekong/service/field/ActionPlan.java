@@ -54,6 +54,11 @@ public final class ActionPlan {
 
     /** Nguồn của các việc lập từ kế hoạch nước */
     public static final String WATER = "WATER";
+    public static final String FERTILIZER = FertilizerPlan.SOURCE;
+    public static final String FERT_DELAY = FertilizerPlan.FERT_DELAY;
+    public static final String FERT_SWAP = FertilizerPlan.FERT_SWAP;
+    public static final String FERT_SPLIT_N = FertilizerPlan.FERT_SPLIT_N;
+    public static final String FERT_SUPPLEMENT = FertilizerPlan.FERT_SUPPLEMENT;
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM");
     private static final Locale VI = Locale.forLanguageTag("vi-VN");
@@ -212,7 +217,9 @@ public final class ActionPlan {
             .thenComparingInt(a -> rank(a.priority()))
             .thenComparingInt(a -> kindRank(a.kind()));
 
-    private static final List<String> KIND_ORDER = List.of(STORE, STOP_INTAKE, POND_ONLY, MIX, CHECK, POND_EMPTY, STAGE_CHANGE);
+    private static final List<String> KIND_ORDER = List.of(
+            STORE, STOP_INTAKE, POND_ONLY, MIX, CHECK, POND_EMPTY, STAGE_CHANGE,
+            FERT_DELAY, FERT_SWAP, FERT_SPLIT_N, FERT_SUPPLEMENT);
 
     /** Cùng ngày, cùng mức: thứ tự cố định để kế hoạch (và dấu vân tay) không đổi theo thứ tự các nguồn */
     private static int kindRank(String kind) {
@@ -306,12 +313,16 @@ public final class ActionPlan {
 
     /** Khoá đã chuẩn hoá của một việc, như {@link #changes} dùng */
     public static String normalizedKey(PlanAction a, LocalDate today) {
+        if (FERT_DELAY.equals(a.kind())) {
+            return a.kind() + ":" + a.from() + ":" + a.until();
+        }
         return a.kind() + ":" + (a.from() == null || !a.from().isAfter(today) ? "-" : a.from().toString()) + ":"
                 + fractionLabel(a.fraction());
     }
 
     public static boolean important(PlanAction a) {
-        return WATER.equals(a.source()) && !TAKE_WATER.equals(a.kind());
+        return (WATER.equals(a.source()) && !TAKE_WATER.equals(a.kind()))
+                || (FERTILIZER.equals(a.source()) && FERT_DELAY.equals(a.kind()));
     }
 
     private static Set<String> normalized(String digest, LocalDate today) {
@@ -322,6 +333,11 @@ public final class ActionPlan {
             if (p.length < 4) continue;
             LocalDate from = p[1].equals("null") ? null : LocalDate.parse(p[1]);
             LocalDate until = p[2].equals("null") ? null : LocalDate.parse(p[2]);
+            if (FERT_DELAY.equals(p[0])) {
+                if (from != null && from.isBefore(today)) continue;
+                out.add(p[0] + ":" + p[1] + ":" + p[2]);
+                continue;
+            }
             if (until != null && until.isBefore(today)) continue;
             out.add(p[0] + ":" + (from == null || !from.isAfter(today) ? "-" : from.toString()) + ":" + p[3]);
         }

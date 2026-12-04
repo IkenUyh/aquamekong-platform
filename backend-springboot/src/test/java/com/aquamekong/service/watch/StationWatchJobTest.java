@@ -328,4 +328,29 @@ class StationWatchJobTest {
         verify(pushService, never()).notifyUser(eq(20L), any());
         verify(watchRepository).saveAll(List.of(ok));
     }
+
+    @Test
+    void fertilizerDelayChangeSendsOnePushAndKeepsTitleSpecific() {
+        reading(1.0);
+        StationWatch watch = riceFieldWatch(4.0, false);
+        PlanAction oldDelay = new PlanAction(ActionPlan.FERT_DELAY, ActionPlan.HIGH,
+                TODAY.plusDays(1), TODAY.plusDays(4), null, "Hoãn bón Urê tới ...", ActionPlan.FERTILIZER);
+        watch.setPlanDigest(ActionPlan.digest(List.of(store(TODAY.plusDays(1)), oldDelay)));
+        when(watchRepository.findAllByOrderByStationIdAsc()).thenReturn(List.of(watch));
+
+        // Kế hoạch nước không đổi, riêng ngày hoãn bón đổi từ +4 sang +6
+        PlanAction newDelay = new PlanAction(ActionPlan.FERT_DELAY, ActionPlan.HIGH,
+                TODAY.plusDays(1), TODAY.plusDays(6), null, "Hoãn bón Urê ngày mai tới 20/11", ActionPlan.FERTILIZER);
+        PlanAction swapOnly = new PlanAction(ActionPlan.FERT_SWAP, ActionPlan.MEDIUM,
+                TODAY.plusDays(1), TODAY.plusDays(1), null, "Đổi KCl sang K2SO4", ActionPlan.FERTILIZER);
+        planIs(watch, store(TODAY.plusDays(1)), newDelay, swapOnly);
+
+        new StationWatchJob(watchRepository, watchService, pushService, fieldPlanService).check();
+
+        ArgumentCaptor<PushMessage> sent = ArgumentCaptor.forClass(PushMessage.class);
+        verify(pushService, times(1)).notifyUser(eq(10L), sent.capture());
+        assertThat(sent.getValue().title()).isEqualTo("Lịch bón phân đổi: Ruộng sau nhà");
+        assertThat(sent.getValue().body()).contains("20/11").doesNotContain("Đổi KCl");
+        verify(watchRepository).saveAll(List.of(watch));
+    }
 }

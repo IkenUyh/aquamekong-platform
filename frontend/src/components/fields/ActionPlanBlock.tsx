@@ -1,6 +1,7 @@
 import type { FieldProfile } from '../../api/fieldApi';
 import { useFieldPlan } from '../../hooks/useFields';
 import { groupByDay, PRIORITY_DOT, VERDICT } from '../../utils/actionPlan';
+import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { StatusBadge } from '../shared/StatusBadge';
 
 /**
@@ -15,6 +16,7 @@ export function ActionPlanBlock({ field, className = '' }: { field: FieldProfile
 
   const verdict = VERDICT[plan.verdict] ?? VERDICT.GREY;
   const { groups, takeWater } = groupByDay(plan);
+  const hasFertilizer = plan.actions.some((a) => a.source === 'FERTILIZER');
 
   return (
     <div className={`space-y-2 text-sm ${className}`}>
@@ -32,8 +34,8 @@ export function ActionPlanBlock({ field, className = '' }: { field: FieldProfile
                 {g.label}
               </span>
               <ul className="min-w-0 flex-1 space-y-0.5">
-                {g.actions.map((a) => (
-                  <li key={`${a.kind}-${a.from}-${a.source}`} className="flex items-start gap-1.5 text-gray-800 num">
+                {g.actions.map((a, idx) => (
+                  <li key={`${a.kind}-${a.from}-${a.source}-${idx}`} className="flex items-start gap-1.5 text-gray-800 num">
                     <span className={`dot mt-1.5 shrink-0 ${PRIORITY_DOT[a.priority] ?? PRIORITY_DOT.LOW}`} aria-hidden="true" />
                     <span>{a.message}</span>
                   </li>
@@ -44,6 +46,7 @@ export function ActionPlanBlock({ field, className = '' }: { field: FieldProfile
         </ol>
       )}
       {takeWater && <p className="text-gray-600 num">{takeWater.message}.</p>}
+      {hasFertilizer && <p className="text-xs text-gray-400">{FERTILIZER_DISCLAIMER}</p>}
     </div>
   );
 }

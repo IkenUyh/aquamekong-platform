@@ -96,6 +96,7 @@ class QuickPlanServiceTest {
                 .contains(ActionPlan.STORE, ActionPlan.STOP_INTAKE).doesNotContain(ActionPlan.MIX, ActionPlan.POND_ONLY);
         assertThat(plan.actions()).filteredOn(a -> ActionPlan.STORE.equals(a.kind()))
                 .allMatch(a -> a.message().contains("bồn, kênh nội đồng"));
+        assertThat(plan.actions()).noneMatch(a -> FertilizerPlan.SOURCE.equals(a.source()));
     }
 
     @Test

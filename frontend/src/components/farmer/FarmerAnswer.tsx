@@ -9,6 +9,7 @@ import type { Station } from '../../types';
 import { dayLabel, groupByDay } from '../../utils/actionPlan';
 import { BIG_BUTTON, FARMER_DAY_CHIP, farmerDayLabel, farmerVerdict } from '../../utils/farmerMode';
 import { formatMeasuredAt, formatNumber, isReporting } from '../../utils/salinity';
+import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { planSpeech } from '../../utils/speech';
 import { Disclaimer } from '../Disclaimer';
 
@@ -110,6 +111,7 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
   const days = plan.waterPlan?.days ?? [];
   const today = days[0]?.date ?? '';
   const aquaculture = crop?.category === 'AQUACULTURE';
+  const hasFertilizer = plan.actions.some((a) => a.source === 'FERTILIZER');
 
   return (
     <section className="space-y-6">
@@ -134,8 +136,8 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
               <li key={g.date} className="rounded-xl border-2 border-gray-200 bg-white p-3">
                 <p className="text-lg font-bold text-gray-900 num">{g.label}</p>
                 <ul className="mt-1 space-y-1.5">
-                  {g.actions.map((a) => (
-                    <li key={`${a.kind}-${a.from}-${a.source}`} className="text-lg leading-relaxed text-gray-900 num">
+                  {g.actions.map((a, idx) => (
+                    <li key={`${a.kind}-${a.from}-${a.source}-${idx}`} className="text-lg leading-relaxed text-gray-900 num">
                       {a.priority === 'HIGH' && <span className="font-bold text-red-800">Quan trọng: </span>}
                       {a.message}
                     </li>
@@ -145,6 +147,7 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
             ))}
           </ol>
           {takeWater && <p className="text-lg leading-relaxed text-gray-800 num">{takeWater.message}.</p>}
+          {hasFertilizer && <p className="text-base text-gray-600">{FERTILIZER_DISCLAIMER}</p>}
         </div>
       )}
 

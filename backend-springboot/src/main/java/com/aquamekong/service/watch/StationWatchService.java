@@ -143,6 +143,18 @@ public class StationWatchService {
         return watchRepository.save(watch);
     }
 
+    /** Xoá dấu vân tay kế hoạch khi lịch bón đổi để lượt job sau chỉ lưu lại, không đẩy thông báo thừa. */
+    @Transactional
+    public void clearPlanDigest(Long fieldId) {
+        if (fieldId == null) return;
+        watchRepository.findByFieldProfileId(fieldId).ifPresent(watch -> {
+            if (watch.getPlanDigest() != null) {
+                watch.setPlanDigest(null);
+                watchRepository.save(watch);
+            }
+        });
+    }
+
     public StationSnapshot snapshot(Long stationId) {
         return new StationSnapshot(
                 measurementRepository.findLatestByStationIdAndMetricType(stationId, "salinity"),

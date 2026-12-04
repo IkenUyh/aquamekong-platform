@@ -32,8 +32,13 @@ public class SalinityExposureService {
     public Optional<Exposure> exposure(Long fieldId) {
         FieldProfile field = fieldRepository.findById(fieldId)
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy ruộng: " + fieldId));
+        return exposure(field, LocalDate.now(ZONE));
+    }
+
+    /** Tính mức mặn tích luỹ cho một ruộng đã nạp sẵn; dùng lại được trong contributor và service phân bón. */
+    @Transactional(readOnly = true)
+    public Optional<Exposure> exposure(FieldProfile field, LocalDate today) {
         if (field.getStation() == null) return Optional.empty();
-        LocalDate today = LocalDate.now(ZONE);
         Season season = SalinityExposure.season(field.getCrop(), field.getPlantedOn(), field.getVarietyDays(), today);
         if (season == null) return Optional.empty();
         LocalDate through = today.isBefore(season.end()) ? today : season.end();
