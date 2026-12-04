@@ -30,14 +30,19 @@ const apiClient = axios.create({
   timeout: 10000,
 });
 
-// Các API đăng nhập công khai: không gửi token cũ (token hết hạn sẽ bị backend trả 401)
+// Các API đăng nhập công khai và link bản tin công khai: không gửi token cũ (token hết hạn sẽ bị backend trả 401)
 const PUBLIC_AUTH_URLS = ['/auth/config', '/auth/login', '/auth/register', '/auth/google', '/auth/zalo',
   '/auth/passkeys/login/start', '/auth/passkeys/login/finish'];
 
-// Gắn access token vào mọi request
+function isPublicRequest(url?: string): boolean {
+  if (!url) return false;
+  return PUBLIC_AUTH_URLS.includes(url) || url.startsWith('/bulletin/public/');
+}
+
+// Gắn access token vào mọi request cần xác thực
 apiClient.interceptors.request.use((config) => {
   const token = getToken();
-  if (token && !PUBLIC_AUTH_URLS.includes(config.url ?? '')) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !isPublicRequest(config.url)) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
