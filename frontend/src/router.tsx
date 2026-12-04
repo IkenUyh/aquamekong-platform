@@ -21,6 +21,8 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ de
 const ZaloCallbackPage = lazy(() => import('./pages/ZaloCallbackPage').then((m) => ({ default: m.ZaloCallbackPage })));
 const FarmerPage = lazy(() => import('./pages/FarmerPage').then((m) => ({ default: m.FarmerPage })));
 const DevelopersPage = lazy(() => import('./pages/DevelopersPage').then((m) => ({ default: m.DevelopersPage })));
+const BulletinPage = lazy(() => import('./pages/BulletinPage').then((m) => ({ default: m.BulletinPage })));
+const PublicBulletinPage = lazy(() => import('./pages/PublicBulletinPage').then((m) => ({ default: m.PublicBulletinPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 function PageFallback() {
@@ -44,6 +46,8 @@ export const router = createBrowserRouter([
   { path: '/nong-dan', element: page(<FarmerPage />), errorElement: <RouteError /> },
   // Trang dành cho nhà phát triển / đối tác: công khai, hướng dẫn curl và dẫn sang Swagger
   { path: '/developers', element: page(<DevelopersPage />), errorElement: <RouteError /> },
+  // Link chia sẻ bản tin HTX chỉ đọc: mở được không cần đăng nhập, kể cả khi tắt PUBLIC_READ_ENABLED
+  { path: '/ban-tin/:token', element: page(<PublicBulletinPage />), errorElement: <RouteError /> },
   { path: ZALO_CALLBACK_PATH, element: page(<ZaloCallbackPage />), errorElement: <RouteError /> },
   {
     // Trang dữ liệu: ai cũng xem được (nếu backend bật PUBLIC_READ_ENABLED), thao tác ghi cần đăng nhập
@@ -65,6 +69,7 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { path: '/account',   element: page(<AccountPage />) },
+      { path: '/ban-tin',   element: page(<BulletinPage />) },
       {
         element: <RequireRole roles={['ROLE_OPERATOR', 'ROLE_ADMIN']} />,
         children: [{ path: '/admin', element: page(<AdminPage />) }],

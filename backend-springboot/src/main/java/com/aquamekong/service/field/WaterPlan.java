@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Kế hoạch nước 7 ngày tới cho một ruộng, cùng quy tắc với {@link StationWatchService#outlook}: số đo cũ hơn 3 ngày
@@ -46,9 +47,31 @@ public final class WaterPlan {
     public record Et0(double mmDay, String source, String label) {
     }
 
-    /** Hôm nay .. hôm nay + OUTLOOK_DAYS, mỗi ngày một trạng thái */
+    private record Threshold(Double max, Double min) {
+    }
+
+    /** Hôm nay .. hôm nay + OUTLOOK_DAYS, mỗi ngày một trạng thái (ngưỡng theo giai đoạn cây của từng ngày) */
     public static List<WaterDay> days(StationSnapshot snapshot, Crop crop, LocalDate plantedOn, Integer varietyDays,
                                       Instant now) {
+        boolean aquaculture = crop.getCategory() == Crop.Category.AQUACULTURE;
+        return days(snapshot, date -> {
+            CropStage stage = stageOn(crop, plantedOn, varietyDays, date);
+            return stage == null ? new Threshold(null, null) : new Threshold(stage.getMaxSalinity(), stage.getMinSalinity());
+        }, aquaculture, now);
+    }
+
+    /**
+     * Hôm nay .. hôm nay + OUTLOOK_DAYS dùng một ngưỡng cố định cho cả tuần (theo dõi đặt tay chưa gắn hồ sơ ruộng),
+     * giữ nguyên quy tắc độ tươi 3 ngày và ngày RISK.
+     */
+    public static List<WaterDay> days(StationSnapshot snapshot, double maxThreshold, Double minThreshold,
+                                      boolean aquaculture, Instant now) {
+        Threshold fixed = new Threshold(maxThreshold, minThreshold);
+        return days(snapshot, date -> fixed, aquaculture, now);
+    }
+
+    private static List<WaterDay> days(StationSnapshot snapshot, Function<LocalDate, Threshold> thresholdOn,
+                                       boolean aquaculture, Instant now) {
         LocalDate today = now.atZone(ZONE).toLocalDate();
         Measurement latest = snapshot.latest();
         boolean fresh = latest != null && latest.getValue() != null
@@ -61,14 +84,13 @@ public final class WaterPlan {
                         (a, b) -> a.getPredictedSalinity() >= b.getPredictedSalinity() ? a : b);
             }
         }
-        boolean aquaculture = crop.getCategory() == Crop.Category.AQUACULTURE;
 
         List<WaterDay> days = new ArrayList<>();
         for (int i = 0; i <= StationWatchService.OUTLOOK_DAYS; i++) {
             LocalDate date = today.plusDays(i);
-            CropStage stage = stageOn(crop, plantedOn, varietyDays, date);
-            Double max = stage == null ? null : stage.getMaxSalinity();
-            Double min = stage == null ? null : stage.getMinSalinity();
+            Threshold t = thresholdOn.apply(date);
+            Double max = t.max();
+            Double min = t.min();
             SalinityForecast forecast = byDate.get(date);
             Double salinity = forecast == null ? null : forecast.getPredictedSalinity();
             Double risk = forecast == null ? null : forecast.getRiskSalinity();
@@ -80,7 +102,6 @@ public final class WaterPlan {
             }
             String status = status(salinity, risk, max, min);
             Double fraction = aquaculture || UNKNOWN.equals(status) ? null
-                    
                     // Không làm tròn: frontend làm tròn lên thành phân số đơn giản, 0,67 sẽ thành 3/4 thay vì 2/3
                     : mixFraction(risk == null ? salinity : Math.max(salinity, risk), max, POND_SALINITY);
             days.add(new WaterDay(date, status, round2(salinity), round2(risk), measured, max, min, fraction));
@@ -162,7 +183,7 @@ public final class WaterPlan {
     }
 
     /** Ngày an toàn cuối cùng trước ngày mặn đầu tiên: hạn chót lấy nước sông vào ao */
-    static LocalDate fillBy(List<WaterDay> days) {
+    public static LocalDate fillBy(List<WaterDay> days) {
         LocalDate lastSafe = null;
         for (WaterDay day : days) {
             if (unsafe(day)) return lastSafe;

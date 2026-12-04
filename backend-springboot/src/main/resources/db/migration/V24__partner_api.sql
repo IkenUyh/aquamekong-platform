@@ -1,5 +1,5 @@
 -- ============================================================
--- AquaMekong — V23: API cho doanh nghiệp và dự án (Partner API keys, usage, webhooks)
+-- AquaMekong — V24: API cho doanh nghiệp và dự án (Partner API keys, usage, webhooks)
 -- ============================================================
 
 -- Khoá API chỉ đọc cho đối tác/doanh nghiệp. Chỉ lưu tiền tố (amk_ + 12 hex) để tra cứu nhanh

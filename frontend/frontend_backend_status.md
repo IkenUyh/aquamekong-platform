@@ -93,6 +93,15 @@ Tài liệu này liệt kê các tính năng trên Frontend, endpoint Backend t�
 - **Thiệt hại ước tính ra tiền:** cùng endpoint, trường `damage`: diện tích × % giảm × năng suất bình thường × giá bán, mỗi 1% năng suất đáng bao nhiêu, giá trị cả vụ. Năng suất và giá mặc định từ `GET /api/v1/crops` (`economics`, có nguồn, giá có ngày lấy; hiện chỉ lúa có), người dùng sửa ở form ruộng (`yieldTHa`, `priceVndKg` trong `POST/PUT /fields`). Giao diện luôn ghi là số ước tính.
 - **Khuyến nghị phân bón khi nhiễm mặn:** `GET /api/v1/fertilizers` 🌐 (10 phân bón theo hoạt chất kèm hàm lượng, clo, chỉ số muối, giá tham khảo), `GET /api/v1/fields/{id}/fertilizer-plan` 🌐 (204 khi không phải cây trồng), `POST/PUT/DELETE /api/v1/fields/{id}/fertilizer-schedules`, `PUT/DELETE /api/v1/fields/{id}/fertilizer-prices/{code}` 🌐. Khối `FertilizerBlock` nằm dưới `WaterPlanBlock` trên thẻ ruộng: người dùng tự nhập lịch bón của ruộng, app hoãn bón khi gặp ngày mặn sang sau ngày rửa mặn, đổi KCl sang K₂SO₄ giữ nguyên K₂O theo diện tích, chia nhỏ liều đạm, gợi ý bổ sung thạch cao/hữu cơ/humic theo mức mặn tích luỹ và tính chênh lệch chi phí (giá phân sửa được theo từng ruộng). Việc bón phân tự hiện trong `ActionPlanBlock`, khuyến nghị theo ruộng và báo đẩy khi ngày hoãn đổi (`station_watches.plan_digest`). Chế độ Nông dân tra nhanh không có lịch bón nên không sinh việc bón phân. Giao diện luôn ghi rõ đây là gợi ý theo mặn nước sông, không thay cho phân tích đất.
 
+### 5d. Bản tin HTX
+- **Trang:** `/ban-tin` 👤 (`pages/BulletinPage.tsx`, link ở Tài khoản và menu điều hướng) và `/ban-tin/:token` 🌐 (`pages/PublicBulletinPage.tsx`, chỉ đọc, không cần đăng nhập kể cả khi tắt `PUBLIC_READ_ENABLED`).
+- **Trạng thái:** 🟢 Đã liên kết (`api/bulletinApi.ts`, `hooks/useBulletin.ts`, `components/bulletin/BulletinView.tsx`, `utils/bulletinImage.ts`, `utils/bulletinShare.ts`).
+- **Endpoints:**
+  - `GET /api/v1/bulletin?showFieldNames=` 👤: tổng hợp 7 ngày từ `station_watches` của tài khoản (cả theo dõi đặt tay và theo dõi từ ruộng), gom theo trạm và mỗi cây một dòng, đọc phần bón phân từ các việc có `source = "FERTILIZER"`.
+  - `GET /api/v1/bulletin/share`, `POST /api/v1/bulletin/share`, `PATCH /api/v1/bulletin/share`, `DELETE /api/v1/bulletin/share` 👤: tạo, cập nhật tuỳ chọn hiện tên ruộng và thu hồi link chia sẻ (chỉ lưu bản băm SHA-256 trong `bulletin_shares`, mỗi tài khoản tối đa 1 link bật).
+  - `GET /api/v1/bulletin/public/{token}` 🌐: tính lại bản tin lúc mở từ các theo dõi hiện tại và ghi giờ cập nhật (`Cache-Control: no-store`), trả 410 nếu link đã thu hồi, không lộ tên đăng nhập, email hay vị trí ruộng.
+- **Xuất ảnh gửi Zalo:** vẽ ảnh PNG dọc bằng Canvas 2D API kèm tên trạm, ngày lập, lời nhắc `Disclaimer` và link chia sẻ. Trình duyệt hỗ trợ Web Share API chia sẻ file sẽ chia sẻ thẳng, trình duyệt thường tải ảnh về, app Android (Capacitor) hiện dòng nhắc mở trình duyệt web. Giao diện dùng chữ từ 18px, nút cao tối thiểu 48px, không biểu đồ hay bản đồ. Zalo ZNS để sau.
+
 ### 6. Khuyến nghị (Recommendations)
 - **Trang:** `/` (Tổng quan), panel trên bản đồ
 - **Trạng thái:** 🟢 Đã liên kết

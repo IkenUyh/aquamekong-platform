@@ -88,6 +88,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/fertilizers").permitAll()
                         // Chế độ Nông dân tra nhanh theo trạm + cây, không lưu gì (kể cả khi tắt PUBLIC_READ_ENABLED)
                         .requestMatchers(HttpMethod.GET, "/api/v1/plan/quick").permitAll()
+                        // Link chia sẻ bản tin HTX chỉ đọc, mở được không cần đăng nhập (kể cả khi tắt PUBLIC_READ_ENABLED)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/bulletin/public/*").permitAll()
+                        // Chủ tài khoản xem bản tin HTX và quản lý link chia sẻ từ station_watches của mình
+                        .requestMatchers("/api/v1/bulletin", "/api/v1/bulletin/**").hasAnyRole("USER", "OPERATOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/forecasts/predict").hasAnyRole("USER", "OPERATOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("USER", "OPERATOR", "ADMIN")
                         .requestMatchers("/api/**").hasAnyRole("OPERATOR", "ADMIN")
