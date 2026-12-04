@@ -49,7 +49,8 @@ public class SalinityExposureService {
                 field.getYieldTHa(), field.getPriceVndKg(), exposure.yieldLossPercent())));
     }
 
-    private Map<LocalDate, Double> dailyMax(Long stationId, LocalDate from, LocalDate through) {
+    /** Độ mặn cao nhất mỗi ngày (giờ Việt Nam) của trạm trong [from, through] */
+    Map<LocalDate, Double> dailyMax(Long stationId, LocalDate from, LocalDate through) {
         String sql = """
             SELECT (recorded_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, MAX(value) AS value
             FROM measurements

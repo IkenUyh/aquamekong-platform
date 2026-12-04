@@ -88,6 +88,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/fertilizers").permitAll()
                         // Chế độ Nông dân tra nhanh theo trạm + cây, không lưu gì (kể cả khi tắt PUBLIC_READ_ENABLED)
                         .requestMatchers(HttpMethod.GET, "/api/v1/plan/quick").permitAll()
+                        // Lịch xuống giống tra theo trạm + cây, cũng không lưu gì
+                        .requestMatchers(HttpMethod.GET, "/api/v1/sowing-calendar").permitAll()
                         // Link chia sẻ bản tin HTX chỉ đọc, mở được không cần đăng nhập (kể cả khi tắt PUBLIC_READ_ENABLED)
                         .requestMatchers(HttpMethod.GET, "/api/v1/bulletin/public/*").permitAll()
                         // Chủ tài khoản xem bản tin HTX và quản lý link chia sẻ từ station_watches của mình
