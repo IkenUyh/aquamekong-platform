@@ -78,40 +78,53 @@ public class StationWatchJob {
         int planReported = 0;
         LocalDate today = now.atZone(ZONE).toLocalDate();
         for (StationWatch watch : watchRepository.findAllByOrderByStationIdAsc()) {
-            // Ruộng sang giai đoạn mới: đổi ngưỡng trước khi so, để báo ngay nếu với ngưỡng mới trạm ra ngoài ngưỡng
-            boolean thresholdChanged = applyStageThreshold(watch, today);
-            Outlook outlook = StationWatchService.outlook(snapshot.apply(watch.getStation().getId()), watch.getThreshold(),
-                    watch.getMinThreshold(), watch.getRiskUntil(), now);
-            boolean stateChanged = outlook.exceeding() != watch.isForecastExceeding();
+            // Một theo dõi lỗi (dữ liệu ruộng hỏng...) chỉ bỏ theo dõi đó lượt này, các theo dõi khác vẫn được so và báo
+            try {
+                // Ruộng sang giai đoạn mới: đổi ngưỡng trước khi so, để báo ngay nếu với ngưỡng mới trạm ra ngoài ngưỡng
+                boolean thresholdChanged = applyStageThreshold(watch, today);
+                Outlook outlook = StationWatchService.outlook(snapshot.apply(watch.getStation().getId()), watch.getThreshold(),
+                        watch.getMinThreshold(), watch.getRiskUntil(), now);
+                boolean stateChanged = outlook.exceeding() != watch.isForecastExceeding();
 
-            // Theo dõi của ruộng: kế hoạch nước của ruộng, dùng chung số liệu trạm đã đọc
-            FieldPlan plan = null;
-            String digest = null;
-            if (watch.getFieldProfile() != null) {
-                if (et0 == null) et0 = fieldPlanService.et0ByMonth();
-                plan = fieldPlanService.plan(watch.getFieldProfile(), snapshot, et0, now).orElse(null);
-                digest = plan == null ? null : ActionPlan.digest(plan.actions());
-            }
-            Set<String> planChanges = watch.getPlanDigest() == null || digest == null ? Set.of()
-                    : ActionPlan.changes(watch.getPlanDigest(), digest, today);
-            boolean digestStored = Objects.equals(digest, watch.getPlanDigest());
+                // Theo dõi của ruộng: kế hoạch nước của ruộng, dùng chung số liệu trạm đã đọc
+                FieldPlan plan = null;
+                String digest = null;
+                if (watch.getFieldProfile() != null) {
+                    if (et0 == null) et0 = fieldPlanService.et0ByMonth();
+                    try {
+                        plan = fieldPlanService.plan(watch.getFieldProfile(), snapshot, et0, now).orElse(null);
+                        digest = plan == null ? null : ActionPlan.digest(plan.actions());
+                    } catch (RuntimeException e) {
+                        // Không lập được kế hoạch lượt này: giữ dấu vân tay cũ (không báo đổi, không xoá) và vẫn so ngưỡng
+                        log.warn("Không lập được kế hoạch cho ruộng {} (theo dõi {}): {}", watch.getFieldProfile().getId(),
+                                watch.getId(), e.getMessage(), e);
+                        plan = null;
+                        digest = watch.getPlanDigest();
+                    }
+                }
+                Set<String> planChanges = watch.getPlanDigest() == null || digest == null ? Set.of()
+                        : ActionPlan.changes(watch.getPlanDigest(), digest, today);
+                boolean digestStored = Objects.equals(digest, watch.getPlanDigest());
 
-            if (!stateChanged && digestStored && Objects.equals(outlook.riskUntil(), watch.getRiskUntil())) {
-                if (thresholdChanged) changed.add(watch);
-                continue;
+                if (!stateChanged && digestStored && Objects.equals(outlook.riskUntil(), watch.getRiskUntil())) {
+                    if (thresholdChanged) changed.add(watch);
+                    continue;
+                }
+                // Mỗi theo dõi tối đa một thông báo một lượt: kế hoạch đổi thì báo kế hoạch (đã nói cả chuyện vượt ngưỡng)
+                if (!planChanges.isEmpty()) {
+                    pushService.notifyUser(watch.getUser().getId(), planMessage(watch, plan, planChanges, today));
+                    planReported++;
+                } else if (stateChanged) {
+                    pushService.notifyUser(watch.getUser().getId(), message(watch, outlook));
+                    reported++;
+                }
+                watch.setForecastExceeding(outlook.exceeding());
+                watch.setRiskUntil(outlook.riskUntil());
+                watch.setPlanDigest(digest);
+                changed.add(watch);
+            } catch (RuntimeException e) {
+                log.warn("Bỏ qua theo dõi {} lượt này: {}", watch.getId(), e.getMessage(), e);
             }
-            // Mỗi theo dõi tối đa một thông báo một lượt: kế hoạch đổi thì báo kế hoạch (đã nói cả chuyện vượt ngưỡng)
-            if (!planChanges.isEmpty()) {
-                pushService.notifyUser(watch.getUser().getId(), planMessage(watch, plan, planChanges, today));
-                planReported++;
-            } else if (stateChanged) {
-                pushService.notifyUser(watch.getUser().getId(), message(watch, outlook));
-                reported++;
-            }
-            watch.setForecastExceeding(outlook.exceeding());
-            watch.setRiskUntil(outlook.riskUntil());
-            watch.setPlanDigest(digest);
-            changed.add(watch);
         }
         watchRepository.saveAll(changed);
         log.info("Theo dõi trạm: {} lượt đổi trạng thái, {} kế hoạch ruộng đổi đã báo", reported, planReported);
