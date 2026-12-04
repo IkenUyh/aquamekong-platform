@@ -156,11 +156,34 @@ class ActionPlanTest {
 
         assertThat(messages(actions)).containsExactly(
                 "Lấy đủ nước vào ao nuôi trước hết ngày 16/11",
-                "Từ 17/11 tới 18/11 không lấy nước sông vào ao nuôi: độ mặn ngoài khoảng 5–35‰",
+                "Từ 17/11 tới 18/11 không lấy nước sông vào ao nuôi: nước sông quá ngọt (thấp nhất 3‰, khoảng nuôi 5–35‰)",
                 "Lấy nước vào ao nuôi được: 14/11–16/11, 19/11–21/11");
         FieldPlan built = ActionPlan.plan(f, plan(days, null), actions);
         assertThat(built.verdict()).isEqualTo(ActionPlan.YELLOW);
-        assertThat(built.headline()).isEqualTo("Có, tới hết ngày 16/11; từ 17/11 độ mặn ở trạm ra ngoài khoảng nuôi.");
+        assertThat(built.headline()).isEqualTo("Có, tới hết ngày 16/11; từ 17/11 nước sông quá ngọt cho ao nuôi.");
+    }
+
+    @Test
+    void aquacultureSaysWhetherTheRiverIsTooSaltyOrTooFresh() {
+        Crop shrimp = crop(Crop.Category.AQUACULTURE);
+        FieldProfile f = FieldProfile.builder().id(8L).name("Ao tôm").crop(shrimp).hasPond(true).build();
+        // Hôm nay và mai quá mặn (38, 40‰), ngày 2 quá ngọt (3‰), còn lại trong khoảng 5–35‰
+        double[] salinity = {38, 40, 3, 12, 12, 12, 12, 12};
+        List<WaterDay> days = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            boolean out = salinity[i] > 35 || salinity[i] < 5;
+            days.add(new WaterDay(TODAY.plusDays(i), out ? WaterPlan.EXCEED : WaterPlan.SAFE, salinity[i], null,
+                    false, 35.0, 5.0, null));
+        }
+        List<PlanAction> actions = ActionPlan.waterActions(f, plan(days, null), TODAY);
+
+        // Hai chiều liền nhau là hai việc riêng
+        assertThat(messages(actions)).contains(
+                "Từ 14/11 tới 15/11 không lấy nước sông vào ao nuôi: nước sông quá mặn (cao nhất 40‰, khoảng nuôi 5–35‰)",
+                "Ngày 16/11 không lấy nước sông vào ao nuôi: nước sông quá ngọt (thấp nhất 3‰, khoảng nuôi 5–35‰)");
+        FieldPlan built = ActionPlan.plan(f, plan(days, null), actions);
+        assertThat(built.verdict()).isEqualTo(ActionPlan.RED);
+        assertThat(built.headline()).isEqualTo("Không, hôm nay nước sông quá mặn cho ao nuôi; có thể lấy lại từ 17/11.");
     }
 
     @Test

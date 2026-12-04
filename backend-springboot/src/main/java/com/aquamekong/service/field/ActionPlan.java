@@ -117,12 +117,18 @@ public final class ActionPlan {
         }
 
         if (aquaculture) {
-            for (List<WaterDay> run : runs(days, d -> WaterPlan.EXCEED.equals(d.status()), d -> "")) {
+            // Quá mặn và quá ngọt đều không lấy nước sông vào ao, nhưng người nuôi cần biết là chiều nào
+            for (List<WaterDay> run : runs(days, d -> WaterPlan.EXCEED.equals(d.status()), ActionPlan::direction)) {
                 WaterDay first = run.get(0);
+                boolean fresh = tooFresh(first);
+                double extreme = fresh
+                        ? run.stream().mapToDouble(d -> d.salinity() == null ? 0 : d.salinity()).min().orElse(0)
+                        : run.stream().mapToDouble(d -> d.salinity() == null ? 0 : d.salinity()).max().orElse(0);
                 String range = first.minThreshold() == null ? "ngưỡng " + number(first.threshold()) + "‰"
-                        : "khoảng " + number(first.minThreshold()) + "–" + number(first.threshold()) + "‰";
+                        : "khoảng nuôi " + number(first.minThreshold()) + "–" + number(first.threshold()) + "‰";
                 out.add(action(STOP_INTAKE, HIGH, first.date(), last(run).date(), null,
-                        capitalize(span(run)) + " không lấy nước sông vào ao nuôi: độ mặn ngoài " + range));
+                        capitalize(span(run)) + " không lấy nước sông vào ao nuôi: nước sông " + direction(first)
+                                + " (" + (fresh ? "thấp nhất " : "cao nhất ") + number(extreme) + "‰, " + range + ")"));
             }
         } else if (pond) {
             // Ngày mặn liền nhau cùng tỷ lệ pha (đã làm tròn) gộp thành một việc
@@ -239,7 +245,8 @@ public final class ActionPlan {
             case GREY:
                 return "Chưa biết: trạm mất tín hiệu hoặc chưa có dự báo, đo mặn tại cống trước khi lấy nước.";
             case RED: {
-                String now = aquaculture ? "Không, hôm nay độ mặn ở trạm ngoài khoảng nuôi" : "Không, hôm nay nước sông mặn hơn ngưỡng";
+                String now = aquaculture ? "Không, hôm nay nước sông " + direction(days.get(0)) + " cho ao nuôi"
+                        : "Không, hôm nay nước sông mặn hơn ngưỡng";
                 LocalDate back = days.stream().skip(1)
                         .filter(d -> WaterPlan.SAFE.equals(d.status()))
                         .map(WaterDay::date).findFirst().orElse(null);
@@ -248,12 +255,14 @@ public final class ActionPlan {
             case YELLOW: {
                 WaterDay first = days.stream().filter(ActionPlan::unsafe).findFirst().orElseThrow();
                 String what = WaterPlan.EXCEED.equals(first.status())
-                        ? (aquaculture ? " ra ngoài khoảng nuôi" : " mặn") : " có thể vượt ngưỡng";
+                        ? (aquaculture ? " " + direction(first) + " cho ao nuôi" : " mặn") : " có thể vượt ngưỡng";
+                // Thuỷ sản ra ngoài khoảng: nói về nước sông (quá mặn hay quá ngọt), không phải "độ mặn ở trạm"
+                String subject = aquaculture && WaterPlan.EXCEED.equals(first.status()) ? "nước sông" : water;
                 if (!WaterPlan.SAFE.equals(days.get(0).status())) {
                     return "Cẩn thận: hôm nay " + water + " có thể vượt ngưỡng, đo mặn tại cống trước khi lấy.";
                 }
                 LocalDate fillBy = WaterPlan.fillBy(days);
-                return "Có, tới hết ngày " + day(fillBy) + "; từ " + day(first.date()) + " " + water + what + ".";
+                return "Có, tới hết ngày " + day(fillBy) + "; từ " + day(first.date()) + " " + subject + what + ".";
             }
             default: {
                 long unknown = days.stream().filter(ActionPlan::unknown).count();
@@ -357,6 +366,16 @@ public final class ActionPlan {
     private static String span(List<WaterDay> run) {
         return run.size() == 1 ? "ngày " + day(run.get(0).date())
                 : "từ " + day(run.get(0).date()) + " tới " + day(last(run).date());
+    }
+
+    /** Thuỷ sản: độ mặn dưới cận dưới của khoảng nuôi, tức nước sông quá ngọt */
+    static boolean tooFresh(WaterDay d) {
+        return d.minThreshold() != null && d.salinity() != null && d.salinity() < d.minThreshold();
+    }
+
+    /** "quá ngọt" hoặc "quá mặn" cho một ngày ra ngoài khoảng nuôi */
+    private static String direction(WaterDay d) {
+        return tooFresh(d) ? "quá ngọt" : "quá mặn";
     }
 
     static boolean unsafe(WaterDay d) {
