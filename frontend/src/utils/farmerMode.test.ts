@@ -3,6 +3,7 @@ import {
   CHOICE_KEY, farmerDayLabel, farmerScheduleError, farmerVerdict, FARMER_VERDICT, MODE_KEY, parseChoice,
   readFarmerState, resetFarmerMemory, writeFarmerChoice, writeFarmerMode,
 } from './farmerMode';
+import type { WaterDayStatus } from '../api/fieldApi';
 
 /** localStorage giả trong môi trường node của vitest */
 function fakeStorage() {
@@ -88,11 +89,21 @@ describe('verdict labels', () => {
   });
 
   it('labels each day, with ranges for aquaculture', () => {
-    expect(farmerDayLabel('SAFE')).toBe('Lấy được');
-    expect(farmerDayLabel('EXCEED')).toBe('Mặn');
-    expect(farmerDayLabel('EXCEED', true)).toBe('Ngoài khoảng');
-    expect(farmerDayLabel('RISK')).toBe('Có thể mặn');
-    expect(farmerDayLabel('UNKNOWN')).toBe('Chưa biết');
+    const d = (status: WaterDayStatus, salinity: number | null = null, minThreshold: number | null = null) =>
+      ({ status, salinity, minThreshold });
+    expect(farmerDayLabel(d('SAFE'))).toBe('Lấy được');
+    expect(farmerDayLabel(d('SAFE'), true)).toBe('Trong khoảng');
+    expect(farmerDayLabel(d('EXCEED', 3))).toBe('Mặn');
+    expect(farmerDayLabel(d('RISK'))).toBe('Có thể mặn');
+    expect(farmerDayLabel(d('UNKNOWN'))).toBe('Chưa biết');
+  });
+
+  it('says whether the river is too salty or too fresh for aquaculture', () => {
+    const d = (salinity: number) => ({ status: 'EXCEED' as const, salinity, minThreshold: 5 });
+    expect(farmerDayLabel(d(38), true)).toBe('Quá mặn');
+    expect(farmerDayLabel(d(3), true)).toBe('Quá ngọt');
+    // Không có cận dưới: chỉ có thể là quá mặn
+    expect(farmerDayLabel({ status: 'EXCEED', salinity: 3, minThreshold: null }, true)).toBe('Quá mặn');
   });
 });
 

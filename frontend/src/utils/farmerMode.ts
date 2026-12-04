@@ -1,4 +1,4 @@
-import type { PlanVerdict, WaterDayStatus } from '../api/fieldApi';
+import type { PlanVerdict, WaterDay, WaterDayStatus } from '../api/fieldApi';
 
 /**
  * Chế độ Nông dân: bật/tắt và lựa chọn đã lưu (trạm + cây, hoặc một ruộng đã khai), giữ trong localStorage trên máy.
@@ -96,12 +96,19 @@ export const FARMER_VERDICT: Record<PlanVerdict, { label: string; icon: 'ok' | '
 export const farmerVerdict = (verdict: PlanVerdict | string | null | undefined) =>
   FARMER_VERDICT[verdict as PlanVerdict] ?? FARMER_VERDICT.GREY;
 
-/** Nhãn ngắn trong ô ngày (ô hẹp, chữ lớn) */
-export function farmerDayLabel(status: WaterDayStatus, aquaculture = false): string {
-  switch (status) {
+/**
+ * Nhãn ngắn trong ô ngày (ô hẹp, chữ lớn). Thuỷ sản ra ngoài khoảng nuôi thì nói chiều: dưới cận dưới là "Quá ngọt",
+ * còn lại "Quá mặn" (cả hai đều không lấy nước sông vào ao, nhưng người nuôi cần biết vì sao).
+ */
+export function farmerDayLabel(
+  day: Pick<WaterDay, 'status' | 'salinity' | 'minThreshold'>, aquaculture = false,
+): string {
+  switch (day.status) {
     case 'SAFE': return aquaculture ? 'Trong khoảng' : 'Lấy được';
     case 'RISK': return 'Có thể mặn';
-    case 'EXCEED': return aquaculture ? 'Ngoài khoảng' : 'Mặn';
+    case 'EXCEED':
+      if (!aquaculture) return 'Mặn';
+      return day.minThreshold != null && day.salinity != null && day.salinity < day.minThreshold ? 'Quá ngọt' : 'Quá mặn';
     default: return 'Chưa biết';
   }
 }

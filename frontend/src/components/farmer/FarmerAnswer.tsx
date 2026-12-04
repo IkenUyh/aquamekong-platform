@@ -155,7 +155,7 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
             {days.map((d) => (
               <li key={d.date} className={`rounded-xl border-2 px-3 py-2 ${FARMER_DAY_CHIP[d.status]}`}>
                 <p className="text-lg num">{dayLabel(d.date, today)}</p>
-                <p className="text-lg font-bold leading-snug">{farmerDayLabel(d.status, aquaculture)}</p>
+                <p className="text-lg font-bold leading-snug">{farmerDayLabel(d, aquaculture)}</p>
                 {d.salinity != null && <p className="text-lg num">{formatNumber(d.salinity)}‰</p>}
               </li>
             ))}
