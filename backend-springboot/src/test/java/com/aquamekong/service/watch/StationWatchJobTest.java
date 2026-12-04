@@ -13,6 +13,7 @@ import com.aquamekong.dto.field.FieldDtos.PlanAction;
 import com.aquamekong.repository.user.StationWatchRepository;
 import com.aquamekong.service.field.ActionPlan;
 import com.aquamekong.service.field.FieldPlanService;
+import com.aquamekong.service.partner.PartnerWebhookDispatcher;
 import com.aquamekong.service.push.PushMessage;
 import com.aquamekong.service.push.PushService;
 import com.aquamekong.service.watch.StationWatchService.StationSnapshot;
@@ -352,5 +353,19 @@ class StationWatchJobTest {
         assertThat(sent.getValue().title()).isEqualTo("Lịch bón phân đổi: Ruộng sau nhà");
         assertThat(sent.getValue().body()).contains("20/11").doesNotContain("Đổi KCl");
         verify(watchRepository).saveAll(List.of(watch));
+    }
+
+    @Test
+    void triggersPartnerWebhookDispatcherUsingSharedSnapshotAndIsolatesFailure() {
+        reading(2.5);
+        StationWatch ok = watch(2, 11, 2.0, false);
+        when(watchRepository.findAllByOrderByStationIdAsc()).thenReturn(List.of(ok));
+        PartnerWebhookDispatcher dispatcher = mock(PartnerWebhookDispatcher.class);
+        doThrow(new RuntimeException("webhook lỗi")).when(dispatcher).check(any(), any());
+
+        new StationWatchJob(watchRepository, watchService, pushService, fieldPlanService, dispatcher).check();
+
+        verify(pushService).notifyUser(eq(11L), any());
+        verify(dispatcher).check(any(), any());
     }
 }

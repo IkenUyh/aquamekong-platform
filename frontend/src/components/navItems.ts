@@ -1,5 +1,5 @@
 import {
-  Bell, FileBarChart, FileText, History, LayoutDashboard, Map as MapIcon, RadioTower, Settings, Sprout, TrendingUp, type LucideIcon,
+  Bell, Code2, FileBarChart, FileText, History, LayoutDashboard, Map as MapIcon, RadioTower, Settings, Sprout, TrendingUp, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -25,6 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Cảnh báo',       short: 'Cảnh báo',  path: '/alerts',   icon: Bell,            primary: true },
   { label: 'Báo cáo',        short: 'Báo cáo',   path: '/reports',  icon: FileBarChart,    expert: true },
   { label: 'Phát lại',       short: 'Phát lại',  path: '/replay',   icon: History,         expert: true },
+  { label: 'Nhà phát triển', short: 'API',       path: '/developers', icon: Code2,         expert: true },
   { label: 'Bản tin HTX',    short: 'Bản tin',   path: '/ban-tin',  icon: FileText, roles: ['ROLE_USER', 'ROLE_OPERATOR', 'ROLE_ADMIN'] },
   { label: 'Quản trị',       short: 'Quản trị',  path: '/admin',    icon: Settings, roles: ['ROLE_OPERATOR', 'ROLE_ADMIN'], expert: true },
 ];

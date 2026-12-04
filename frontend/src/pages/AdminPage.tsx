@@ -5,13 +5,15 @@ import { useAuth } from '../contexts/AuthContext';
 import { AlertRulesTab } from '../components/admin/AlertRulesTab';
 import { StationsTab } from '../components/admin/StationsTab';
 import { UsersTab } from '../components/admin/UsersTab';
+import { PartnerApiTab } from '../components/admin/PartnerApiTab';
 
-type TabId = 'rules' | 'stations' | 'users';
+type TabId = 'rules' | 'stations' | 'users' | 'partner-api';
 
 const TABS: { id: TabId; label: string; adminOnly?: boolean }[] = [
   { id: 'rules', label: 'Rule cảnh báo' },
   { id: 'stations', label: 'Trạm quan trắc' },
   { id: 'users', label: 'Người dùng', adminOnly: true },
+  { id: 'partner-api', label: 'API đối tác', adminOnly: true },
 ];
 
 /** Quản trị: OPERATOR quản lý rule & trạm; ADMIN thêm quản lý người dùng (backend kiểm tra lại quyền). */
@@ -28,7 +30,7 @@ export function AdminPage() {
         <div className="max-w-7xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Quản trị hệ thống</h1>
-            <p className="text-sm text-gray-500">Cấu hình rule cảnh báo, danh mục trạm{isAdmin && ' và tài khoản người dùng'}</p>
+            <p className="text-sm text-gray-500">Cấu hình rule cảnh báo, danh mục trạm{isAdmin && ', người dùng và API đối tác'}</p>
           </div>
 
           <div role="tablist" className="flex gap-2 border-b border-gray-200 overflow-x-auto">
@@ -45,6 +47,7 @@ export function AdminPage() {
             {active === 'rules' && <AlertRulesTab />}
             {active === 'stations' && <StationsTab />}
             {active === 'users' && isAdmin && <UsersTab />}
+            {active === 'partner-api' && isAdmin && <PartnerApiTab />}
           </div>
         </div>
       </div>

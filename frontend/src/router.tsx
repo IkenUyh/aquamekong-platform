@@ -20,6 +20,7 @@ const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ defa
 const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const ZaloCallbackPage = lazy(() => import('./pages/ZaloCallbackPage').then((m) => ({ default: m.ZaloCallbackPage })));
 const FarmerPage = lazy(() => import('./pages/FarmerPage').then((m) => ({ default: m.FarmerPage })));
+const DevelopersPage = lazy(() => import('./pages/DevelopersPage').then((m) => ({ default: m.DevelopersPage })));
 const BulletinPage = lazy(() => import('./pages/BulletinPage').then((m) => ({ default: m.BulletinPage })));
 const PublicBulletinPage = lazy(() => import('./pages/PublicBulletinPage').then((m) => ({ default: m.PublicBulletinPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -43,6 +44,8 @@ export const router = createBrowserRouter([
   { path: '/fields', element: page(<FieldsPage />), errorElement: <RouteError /> },
   // Chế độ Nông dân: công khai, bố cục riêng gọn nhẹ (không bản đồ, không biểu đồ)
   { path: '/nong-dan', element: page(<FarmerPage />), errorElement: <RouteError /> },
+  // Trang dành cho nhà phát triển / đối tác: công khai, hướng dẫn curl và dẫn sang Swagger
+  { path: '/developers', element: page(<DevelopersPage />), errorElement: <RouteError /> },
   // Link chia sẻ bản tin HTX chỉ đọc: mở được không cần đăng nhập, kể cả khi tắt PUBLIC_READ_ENABLED
   { path: '/ban-tin/:token', element: page(<PublicBulletinPage />), errorElement: <RouteError /> },
   { path: ZALO_CALLBACK_PATH, element: page(<ZaloCallbackPage />), errorElement: <RouteError /> },

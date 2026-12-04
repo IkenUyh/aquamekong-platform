@@ -12,11 +12,12 @@ import com.aquamekong.service.crop.CropStages.CurrentStage;
 import com.aquamekong.entity.user.StationWatch;
 import com.aquamekong.repository.user.StationWatchRepository;
 import com.aquamekong.service.forecast.ForecastsRefreshedEvent;
+import com.aquamekong.service.partner.PartnerWebhookDispatcher;
 import com.aquamekong.service.push.PushMessage;
 import com.aquamekong.service.push.PushService;
 import com.aquamekong.service.watch.StationWatchService.StationSnapshot;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -47,7 +48,6 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class StationWatchJob {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM");
@@ -57,6 +57,29 @@ public class StationWatchJob {
     private final StationWatchService watchService;
     private final PushService pushService;
     private final FieldPlanService fieldPlanService;
+    private final PartnerWebhookDispatcher partnerWebhookDispatcher;
+
+    @Autowired
+    public StationWatchJob(
+            StationWatchRepository watchRepository,
+            StationWatchService watchService,
+            PushService pushService,
+            FieldPlanService fieldPlanService,
+            PartnerWebhookDispatcher partnerWebhookDispatcher) {
+        this.watchRepository = watchRepository;
+        this.watchService = watchService;
+        this.pushService = pushService;
+        this.fieldPlanService = fieldPlanService;
+        this.partnerWebhookDispatcher = partnerWebhookDispatcher;
+    }
+
+    StationWatchJob(
+            StationWatchRepository watchRepository,
+            StationWatchService watchService,
+            PushService pushService,
+            FieldPlanService fieldPlanService) {
+        this(watchRepository, watchService, pushService, fieldPlanService, null);
+    }
 
     @EventListener
     public void onForecastsRefreshed(ForecastsRefreshedEvent event) {
@@ -128,6 +151,13 @@ public class StationWatchJob {
         }
         watchRepository.saveAll(changed);
         log.info("Theo dõi trạm: {} lượt đổi trạng thái, {} kế hoạch ruộng đổi đã báo", reported, planReported);
+        if (partnerWebhookDispatcher != null) {
+            try {
+                partnerWebhookDispatcher.check(snapshot, now);
+            } catch (RuntimeException e) {
+                log.warn("Gửi webhook đối tác sau lượt dự báo thất bại: {}", e.getMessage(), e);
+            }
+        }
     }
 
     /**

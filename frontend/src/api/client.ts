@@ -30,9 +30,9 @@ const apiClient = axios.create({
   timeout: 10000,
 });
 
-// Các API đăng nhập công khai và link bản tin công khai: không gửi token cũ (token hết hạn sẽ bị backend trả 401)
+// Các API công khai (đăng nhập, cấu hình nhà phát triển, link bản tin công khai): không gửi token cũ (token hết hạn sẽ bị backend trả 401)
 const PUBLIC_AUTH_URLS = ['/auth/config', '/auth/login', '/auth/register', '/auth/google', '/auth/zalo',
-  '/auth/passkeys/login/start', '/auth/passkeys/login/finish'];
+  '/auth/passkeys/login/start', '/auth/passkeys/login/finish', '/developers/config'];
 
 function isPublicRequest(url?: string): boolean {
   if (!url) return false;

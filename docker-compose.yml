@@ -66,6 +66,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@aquamekong.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       INGEST_API_KEY: ${INGEST_API_KEY:-}
+      PARTNER_RAW_MEASUREMENTS_ENABLED: ${PARTNER_RAW_MEASUREMENTS_ENABLED:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,https://localhost,http://localhost,capacitor://localhost}
       PUBLIC_READ_ENABLED: ${PUBLIC_READ_ENABLED:-true}
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
