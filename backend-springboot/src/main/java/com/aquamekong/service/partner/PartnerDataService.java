@@ -62,15 +62,25 @@ public class PartnerDataService {
                        d.avg_salinity AS latest_daily_salinity
                 FROM stations s
                 LEFT JOIN rivers r ON r.id = s.river_id
+                -- Lấy ngày của số đo mới nhất trước (một lần dò index), rồi chỉ tính trung bình trong ngày đó,
+                -- tránh gom theo ngày toàn bộ lịch sử số đo của trạm mỗi lần gọi
                 LEFT JOIN LATERAL (
-                    SELECT (m.recorded_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS latest_day,
+                    SELECT (lm.recorded_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS latest_day
+                    FROM measurements lm
+                    WHERE lm.station_id = s.id
+                      AND lm.metric_type = 'salinity'
+                    ORDER BY lm.recorded_at DESC
+                    LIMIT 1
+                ) ld ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT ld.latest_day,
                            AVG(m.value) AS avg_salinity
                     FROM measurements m
-                    WHERE m.station_id = s.id
+                    WHERE ld.latest_day IS NOT NULL
+                      AND m.station_id = s.id
                       AND m.metric_type = 'salinity'
-                    GROUP BY latest_day
-                    ORDER BY latest_day DESC
-                    LIMIT 1
+                      AND m.recorded_at >= (ld.latest_day::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+                      AND m.recorded_at < ((ld.latest_day + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
                 ) d ON TRUE
                 WHERE 1=1
                 """);
