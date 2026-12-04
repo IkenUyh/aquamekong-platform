@@ -30,9 +30,9 @@ const apiClient = axios.create({
   timeout: 10000,
 });
 
-// Các API đăng nhập công khai: không gửi token cũ (token hết hạn sẽ bị backend trả 401)
+// Các API công khai không cần gắn token (tránh token hết hạn làm lỗi 401 ở trang công khai)
 const PUBLIC_AUTH_URLS = ['/auth/config', '/auth/login', '/auth/register', '/auth/google', '/auth/zalo',
-  '/auth/passkeys/login/start', '/auth/passkeys/login/finish'];
+  '/auth/passkeys/login/start', '/auth/passkeys/login/finish', '/developers/config'];
 
 // Gắn access token vào mọi request
 apiClient.interceptors.request.use((config) => {

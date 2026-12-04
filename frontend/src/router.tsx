@@ -20,6 +20,7 @@ const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ defa
 const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const ZaloCallbackPage = lazy(() => import('./pages/ZaloCallbackPage').then((m) => ({ default: m.ZaloCallbackPage })));
 const FarmerPage = lazy(() => import('./pages/FarmerPage').then((m) => ({ default: m.FarmerPage })));
+const DevelopersPage = lazy(() => import('./pages/DevelopersPage').then((m) => ({ default: m.DevelopersPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 function PageFallback() {
@@ -41,6 +42,8 @@ export const router = createBrowserRouter([
   { path: '/fields', element: page(<FieldsPage />), errorElement: <RouteError /> },
   // Chế độ Nông dân: công khai, bố cục riêng gọn nhẹ (không bản đồ, không biểu đồ)
   { path: '/nong-dan', element: page(<FarmerPage />), errorElement: <RouteError /> },
+  // Trang dành cho nhà phát triển / đối tác: công khai, hướng dẫn curl và dẫn sang Swagger
+  { path: '/developers', element: page(<DevelopersPage />), errorElement: <RouteError /> },
   { path: ZALO_CALLBACK_PATH, element: page(<ZaloCallbackPage />), errorElement: <RouteError /> },
   {
     // Trang dữ liệu: ai cũng xem được (nếu backend bật PUBLIC_READ_ENABLED), thao tác ghi cần đăng nhập
