@@ -112,6 +112,7 @@ public class RecommendationService {
             case ActionPlan.STORE -> "WATER_STORAGE";
             case ActionPlan.TAKE_WATER -> "WATER_SAVING";
             case ActionPlan.STAGE_CHANGE -> "CROP_STAGE";
+            case ActionPlan.FERT_DELAY, ActionPlan.FERT_SWAP, ActionPlan.FERT_SPLIT_N, ActionPlan.FERT_SUPPLEMENT -> "FERTILIZER";
             default -> "IRRIGATION";
         };
     }

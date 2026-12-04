@@ -141,8 +141,11 @@ public class StationWatchJob {
         important.stream().filter(a -> !ordered.contains(a)).forEach(ordered::add);
         String body = ordered.isEmpty() ? plan.headline()
                 : ordered.stream().limit(3).map(PlanAction::message).collect(Collectors.joining(". ")) + ".";
-        return new PushMessage("Kế hoạch nước đổi: " + watch.getFieldProfile().getName(), body, "/fields",
-                "watch-" + watch.getId());
+        boolean onlyFertilizerDelay = !changes.isEmpty()
+                && changes.stream().allMatch(k -> k.startsWith(ActionPlan.FERT_DELAY + ":"));
+        String title = (onlyFertilizerDelay ? "Lịch bón phân đổi: " : "Kế hoạch nước đổi: ")
+                + watch.getFieldProfile().getName();
+        return new PushMessage(title, body, "/fields", "watch-" + watch.getId());
     }
 
     /**

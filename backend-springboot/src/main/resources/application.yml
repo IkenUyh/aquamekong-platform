@@ -92,6 +92,24 @@ app:
     broadcast-interval-ms: ${TELEMETRY_INTERVAL:10000}
     # Số đo cũ hơn mốc này (nạp dữ liệu lịch sử) không tạo cảnh báo, không đẩy SSE
     max-live-age: ${TELEMETRY_MAX_LIVE_AGE:P3D}
+  # Ngưỡng quy tắc bón phân khi nhiễm mặn (các ngưỡng kích hoạt bên dưới là giả định của nhóm, chưa có nguồn ấn định số)
+  fertilizer:
+    # Giả định của nhóm: số ngày nước ngọt (SAFE) để rửa mặn trước khi gợi ý bón lại
+    flush-days-after-salinity: ${FERT_FLUSH_DAYS:1}
+    # Giả định của nhóm: độ mặn nước sông (‰) đổi KCl sang K2SO4 (lấy min với ngưỡng giai đoạn nếu chặt hơn)
+    swap-kcl-salinity-ppt: ${FERT_SWAP_KCL_PPT:1.0}
+    # Giả định của nhóm: mặn tích luỹ (‰·ngày) khuyên chia nhỏ liều đạm
+    split-n-cumulative-threshold: ${FERT_SPLIT_N_CUMULATIVE:5.0}
+    # Giả định của nhóm: số lần chia nhỏ liều đạm và khoảng cách giữa các lần (ngày)
+    split-n-parts: ${FERT_SPLIT_N_PARTS:2}
+    split-n-gap-days: ${FERT_SPLIT_N_GAP_DAYS:7}
+    # Giả định của nhóm: mặn tích luỹ (‰·ngày) khuyên bổ sung thạch cao / canxi và đổi KCl
+    gypsum-cumulative-threshold: ${FERT_GYPSUM_CUMULATIVE:10.0}
+    # Liều thạch cao tham khảo ĐBSCL cho đất mặn nhẹ đến trung bình (kg/ha, qua trích dẫn)
+    gypsum-min-kg-ha: ${FERT_GYPSUM_MIN_KG_HA:300.0}
+    gypsum-max-kg-ha: ${FERT_GYPSUM_MAX_KG_HA:500.0}
+    # Giả định của nhóm: mặn tích luỹ (‰·ngày) khuyên tăng phân hữu cơ hoặc humic
+    organic-cumulative-threshold: ${FERT_ORGANIC_CUMULATIVE:5.0}
   # Thông báo đẩy khi có cảnh báo mới
   push:
     vapid:

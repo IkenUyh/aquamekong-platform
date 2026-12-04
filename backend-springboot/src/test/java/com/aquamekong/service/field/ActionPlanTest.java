@@ -320,4 +320,29 @@ class ActionPlanTest {
         assertThat(calm).isEmpty();
         assertThat(ActionPlan.changes(old, calm, TODAY)).isNotEmpty();
     }
+
+    @Test
+    void digestIncludesFertilizerDelayOnlyAndDetectsDelayDateChange() {
+        PlanAction delay20 = new PlanAction(ActionPlan.FERT_DELAY, ActionPlan.HIGH,
+                TODAY.plusDays(2), TODAY.plusDays(6), null, "Hoãn bón KCl ngày 16/11 tới 20/11", ActionPlan.FERTILIZER);
+        PlanAction swap = new PlanAction(ActionPlan.FERT_SWAP, ActionPlan.MEDIUM,
+                TODAY.plusDays(2), TODAY.plusDays(2), null, "Đổi KCl sang K2SO4", ActionPlan.FERTILIZER);
+        PlanAction split = new PlanAction(ActionPlan.FERT_SPLIT_N, ActionPlan.MEDIUM,
+                TODAY.plusDays(2), TODAY.plusDays(2), null, "Chia nhỏ đạm", ActionPlan.FERTILIZER);
+        PlanAction supp = new PlanAction(ActionPlan.FERT_SUPPLEMENT, ActionPlan.MEDIUM,
+                TODAY, TODAY, null, "Bổ sung thạch cao", ActionPlan.FERTILIZER);
+
+        String d1 = ActionPlan.digest(List.of(delay20, swap, split, supp));
+        assertThat(d1).isEqualTo("FERT_DELAY:2026-11-16:2026-11-20:");
+
+        // Cửa sổ trượt sang ngày hôm sau mà ngày hoãn vẫn là 20/11 -> không đổi
+        assertThat(ActionPlan.changes(d1, d1, TODAY.plusDays(1))).isEmpty();
+
+        // Ngày hoãn đổi sang 22/11 -> phát hiện thay đổi
+        PlanAction delay22 = new PlanAction(ActionPlan.FERT_DELAY, ActionPlan.HIGH,
+                TODAY.plusDays(2), TODAY.plusDays(8), null, "Hoãn bón KCl ngày 16/11 tới 22/11", ActionPlan.FERTILIZER);
+        String d2 = ActionPlan.digest(List.of(delay22, swap));
+        assertThat(ActionPlan.changes(d1, d2, TODAY.plusDays(1)))
+                .containsExactly("FERT_DELAY:2026-11-16:2026-11-22");
+    }
 }
