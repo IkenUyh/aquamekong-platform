@@ -84,7 +84,7 @@ def test_loader_inserts_matched_rows_and_reports_unmatched(features_file, monkey
         {"station_code": "A001", "station_id": 10, "metric_type": m, "sensor_id": i, "unit": u}
         for i, (m, u) in enumerate([("salinity", "‰"), ("water_level", "m"), ("flow_rate", "m³/s")], start=1)
     ])
-    monkeypatch.setattr(loader, "upsert_stations", lambda conn, stations, create=True: len(stations))
+    monkeypatch.setattr(loader, "upsert_stations", lambda conn, stations, **kw: len(stations))
     monkeypatch.setattr(loader, "get_crawler_sensor_mapping", lambda conn: sensors)
 
     conn = MagicMock()
@@ -103,7 +103,7 @@ def test_loader_inserts_matched_rows_and_reports_unmatched(features_file, monkey
 
 
 def test_dry_run_rolls_back(features_file, monkeypatch):
-    monkeypatch.setattr(loader, "upsert_stations", lambda conn, stations, create=True: 0)
+    monkeypatch.setattr(loader, "upsert_stations", lambda conn, stations, **kw: 0)
     monkeypatch.setattr(loader, "get_crawler_sensor_mapping",
                         lambda conn: pd.DataFrame(columns=["station_code", "station_id", "metric_type", "sensor_id", "unit"]))
     conn = MagicMock()
@@ -205,3 +205,53 @@ def test_rynan_raw_files_create_stations(tmp_path):
                     "A001,Trạm A,9.5,105.2,2026-10-07T00:00:00+07:00,salinity,1.2\n", encoding="utf-8")
 
     assert parse_file(path).creates_stations is True
+
+
+def test_upsert_skips_and_deletes_excluded_stations():
+    from app.ingest.stations import EXCLUDED_STATION_CODES, upsert_stations
+
+    excluded = sorted(EXCLUDED_STATION_CODES)[0]
+    conn = MagicMock()
+    conn.execute.return_value.scalar_one.return_value = 1
+    conn.execute.return_value.scalars.return_value = [excluded]      # trạm loại vẫn còn trong DB
+    stations = pd.DataFrame([
+        {"station_code": excluded, "station_name": "Trạm đã loại", "latitude": 9.5, "longitude": 105.2},
+        {"station_code": "B002", "station_name": "Trạm B", "latitude": 9.7, "longitude": 105.4},
+    ])
+
+    assert upsert_stations(conn, stations) == 1
+
+    calls = [(str(c.args[0]), c.args[1] if len(c.args) > 1 else None) for c in conn.execute.call_args_list]
+    upserted = [row["code"] for sql, rows in calls if "INSERT INTO stations" in sql for row in rows]
+    assert upserted == ["B002"]
+    deleted = [p["codes"] for sql, p in calls if "DELETE FROM stations" in sql]
+    assert excluded in deleted[0] and "CT-001" in deleted[0]
+
+
+def test_upsert_creates_only_stations_with_salinity_readings():
+    from app.ingest.stations import upsert_stations
+
+    conn = MagicMock()
+    conn.execute.return_value.scalar_one.return_value = 1
+    conn.execute.return_value.scalars.return_value = ["A001"]       # A001 đã có, không đo mặn trong file này
+    stations = pd.DataFrame([
+        {"station_code": "A001", "station_name": "Trạm A", "latitude": 9.5, "longitude": 105.2},
+        {"station_code": "SAL1", "station_name": "Trạm đo mặn", "latitude": 9.6, "longitude": 105.3},
+        {"station_code": "WL01", "station_name": "Trạm chỉ đo mực nước", "latitude": 9.7, "longitude": 105.4},
+    ])
+
+    assert upsert_stations(conn, stations, salinity_codes={"SAL1"}) == 2
+
+    calls = [(str(c.args[0]), c.args[1] if len(c.args) > 1 else None) for c in conn.execute.call_args_list]
+    upserted = [row["code"] for sql, rows in calls if "INSERT INTO stations" in sql for row in rows]
+    assert upserted == ["A001", "SAL1"]
+
+
+def test_excluded_stations_file_lists_codes_with_reasons():
+    import csv
+    from app.ingest.stations import EXCLUDED_STATIONS_FILE
+
+    with EXCLUDED_STATIONS_FILE.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert rows and all(r["code"].strip() and r["reason"].strip() for r in rows)
+    assert len({r["code"] for r in rows}) == len(rows)

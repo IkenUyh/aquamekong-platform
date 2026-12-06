@@ -1,0 +1,43 @@
+code,name,reason
+A1231R1M001N006,Kênh Mới - Trong Cống,chỉ đo mực nước
+A1231R1M002N006,Kênh Mới - Ngoài Cống,chỉ đo mực nước
+A1231R1M003N006,Kênh Tư Lễ - Trong Cống,chỉ đo mực nước
+A1231R1M004N006,Kênh Tư Lễ - Ngoài Cống,chỉ đo mực nước
+A1231R1M005N006,Kênh 4 - Trong Cống,chỉ đo mực nước
+A1231R1M006N006,Kênh 4 - Ngoài Cống,chỉ đo mực nước; ngừng gửi số liệu từ 2024-12-31
+B0270R1M001N001,Long Đức - TV,chỉ đo mực nước; ngừng gửi số liệu từ 2024-12-31
+C2213R1M001N001,Trạm đo Lũ Vàm TV,chỉ đo mực nước; ngừng gửi số liệu từ 2024-12-31
+C2254P1M001N003,Hỏa Tiến - VT - HG,có khoảng trống 58 ngày; độ phủ 55%
+D1128P1M001N001,Cầu Tiểu Cần - TC - TV,chỉ đo mực nước
+H0129R1M001N006,Kênh Cấp 9 - BL,chỉ đo mực nước; ngừng gửi số liệu từ 2026-11-13
+H0129R1M002N006,Kênh Cấp 10 - BL,ngừng gửi số liệu từ 2026-11-13
+H0129R1M003N006,Kênh Cấp 11 - BL,chỉ đo mực nước; ngừng gửi số liệu từ 2024-12-31
+H1168R3M003N003,Cầu Ba Si - CL - TV,chỉ đo mực nước
+H2210R1M001N001,Tân Vạn - SAWACO,chỉ đo mực nước; ngừng gửi số liệu từ 2026-11-24
+I3205P1M001N003,Cống Vĩnh Phong 18 - CM,có khoảng trống 59 ngày
+J2253P1M001N002,Cầu Rạch Chùa - Kênh Gia Vàm,ngừng gửi số liệu từ 2026-09-30
+J2253P2M001N024,Cống Mười Chiêu - Ngã Tháp Trong cống,chỉ đo mực nước
+J2253P2M002N024,Cống Mười Chiêu - Ngã Tháp Ngoài cống,chỉ đo mực nước; ngừng gửi số liệu từ 2024-12-31
+J2253P2M003N024,Cống 27-7- Rạch Ngã Tháp Trong cống,chỉ đo mực nước
+J2253P2M004N024,Cống 27-7- Rạch Ngã Tháp Ngoài cống,chỉ đo mực nước
+J2253P2M005N024,Cống Lung Độn  - Ngã Tháp Ngoài cống,chỉ đo mực nước
+J2253P2M006N024,Cống Lung Độn  - Ngã Tháp Trong cống,chỉ đo mực nước
+J2253P2M007N024,Cống Tập Đoàn 35 - Lung Độn Trong cống,chỉ đo mực nước
+J2253P2M008N024,Cống Tập Đoàn 35 - Lung Độn Ngoài cống,chỉ đo mực nước
+J2253P2M009N024,Cống Thái Thuận - Lung Độn Trong cống,chỉ đo mực nước
+J2253P2M010N024,Cống Thái Thuận - Lung Độn Ngoài cống,chỉ đo mực nước
+J2253P2M011N024,Cống Mười Chiêu - Thái Thuận Trong Cống,chỉ đo mực nước; ngừng gửi số liệu từ 2024-12-31
+J2253P2M012N024,Cống Mười Chiêu - Thái Thuận Ngoài cống,chỉ đo mực nước
+J2253P2M013N024,Cống Ông Yên Trong Cống,chỉ đo mực nước; ngừng gửi số liệu từ 2026-09-20
+J2253P2M014N024,Cống Ông Yên Ngoài Cống,chỉ đo mực nước
+J2253P2M015N024,Cống Thái Thuận - 27 - 7 Ngoài cống,chỉ đo mực nước
+J2253P2M016N024,Cống Thái Thuận - 27 - 7 Trong Cống,chỉ đo mực nước
+J2253P2M017N024,Cống 27 - 7 - Tư Để Trong Cống,chỉ đo mực nước
+J2253P2M018N024,Cống 27 - 7 - Tư Để Ngoài Cống,chỉ đo mực nước
+J2253P2M019N024,Cống Lung Độn - Gia Vàm Trong Cống,chỉ đo mực nước
+J2253P2M020N024,Cống Lung Độn - Gia Vàm Ngoài Cống,chỉ đo mực nước; độ phủ 72%
+J2253P2M021N024,Cống Tập Đoàn 35 - Gia Vàm Ngoài Cống,chỉ đo mực nước
+J2253P2M022N024,Cống Tập Đoàn 35 - Gia Vàm Trong Cống,chỉ đo mực nước; ngừng gửi số liệu từ 2026-11-08
+J2253P2M023N024,Bơm Thái Thuận - Gia Vàm Trong Cống,chỉ đo mực nước
+J2253P2M024N024,Bơm Thái Thuận - Gia Vàm Ngoài Cống,chỉ đo mực nước
+L1274P1M001N001,Thạnh Phú - CK - TV,chỉ đo mực nước
