@@ -199,9 +199,9 @@ def test_upsert_without_create_only_touches_existing_stations():
     assert not any("INSERT INTO alert_rules" in sql for sql, _ in calls)
 
 
-def test_rynan_raw_files_do_not_create_stations(tmp_path):
+def test_rynan_raw_files_create_stations(tmp_path):
     path = tmp_path / "rynan_2026-10-07.csv"
     path.write_text("station_code,station_name,latitude,longitude,recorded_at,metric,value\n"
                     "A001,Trạm A,9.5,105.2,2026-10-07T00:00:00+07:00,salinity,1.2\n", encoding="utf-8")
 
-    assert parse_file(path).creates_stations is False
+    assert parse_file(path).creates_stations is True

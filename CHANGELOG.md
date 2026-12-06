@@ -2,6 +2,11 @@
 
 Các thay đổi đáng chú ý của AquaMekong, mới nhất ở trên. Phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Chưa phát hành]
+
+### Thay đổi
+- Nạp dữ liệu RYNAN hằng ngày tạo luôn các trạm RYNAN chưa có trong hệ thống: từ 40 lên khoảng 130 trạm. Khoảng 30 trạm chỉ đo mực nước. Trạm mới có lịch sử từ các file RYNAN đã nạp (từ 12/2024); trạm có dưới 2 năm số đo thì dự báo giữ nguyên số đo mới nhất.
+
 ## [0.7.1] - 2026-10-17
 
 ### Sửa lỗi
