@@ -15,6 +15,7 @@ import com.aquamekong.service.field.ActionPlan;
 import com.aquamekong.service.field.FieldPlanService;
 import com.aquamekong.service.partner.PartnerWebhookDispatcher;
 import com.aquamekong.service.push.PushMessage;
+import com.aquamekong.service.push.PushSound;
 import com.aquamekong.service.push.PushService;
 import com.aquamekong.service.watch.StationWatchService.StationSnapshot;
 import org.junit.jupiter.api.Test;
@@ -79,6 +80,18 @@ class StationWatchJobTest {
 
         assertThat(message.title()).isEqualTo("Cảnh báo mặn: Mỹ Tho");
         assertThat(message.body()).isEqualTo("Dự báo vượt 2‰ cho lúa từ ngày 12/10, cao nhất 2,85‰. Nên trữ nước ngọt trước ngày này.");
+        // Mới là dự báo, chưa đo thấy mặn: giọng "vài ngày tới có thể mặn"
+        assertThat(message.sound()).isEqualTo(PushSound.NGUY_CO_MAN);
+    }
+
+    @Test
+    void measuredAboveThresholdUsesTheSalineNowVoice() {
+        PushMessage message = StationWatchJob.message(watch(1, 10, 2.0, false),
+                new Outlook(2.4, OffsetDateTime.of(2026, 10, 8, 0, 0, 0, 0, ZoneOffset.ofHours(7)),
+                        null, 1.8, null, null, null, true, null, null));
+
+        assertThat(message.title()).isEqualTo("Cảnh báo mặn: Mỹ Tho");
+        assertThat(message.sound()).isEqualTo(PushSound.CANH_BAO_MAN);
     }
 
     @Test
@@ -88,6 +101,7 @@ class StationWatchJobTest {
 
         assertThat(message.title()).isEqualTo("Độ mặn đã giảm: Mỹ Tho");
         assertThat(message.body()).contains("dưới ngưỡng 2‰ cho lúa");
+        assertThat(message.sound()).isEqualTo(PushSound.MAN_THAP);
     }
 
     @Test
@@ -98,6 +112,7 @@ class StationWatchJobTest {
 
         assertThat(message.title()).isEqualTo("Nguy cơ mặn: Mỹ Tho");
         assertThat(message.body()).isEqualTo("Có thể vượt 2‰ cho lúa từ ngày 11/10 (có thể lên tới 2,6‰). Nên trữ nước ngọt trước ngày này.");
+        assertThat(message.sound()).isEqualTo(PushSound.NGUY_CO_MAN);
     }
 
     private StationWatch shrimpWatch(boolean exceeding) {
@@ -114,6 +129,8 @@ class StationWatchJobTest {
         assertThat(message.title()).isEqualTo("Độ mặn thấp: Mỹ Tho");
         assertThat(message.body()).isEqualTo("Độ mặn đo ngày 08/10 là 4,2‰, dưới mức tối thiểu 5‰ cho nuôi tôm sú."
                 + " Dự báo xuống dưới 5‰ từ ngày 10/10, thấp nhất 3,1‰.");
+        // Giọng có sẵn không nói chuyện quá ngọt: dùng tiếng mặc định
+        assertThat(message.sound()).isNull();
     }
 
     @Test
@@ -123,6 +140,7 @@ class StationWatchJobTest {
 
         assertThat(message.title()).isEqualTo("Độ mặn đã ổn định: Mỹ Tho");
         assertThat(message.body()).contains("trong khoảng 5–35‰ cho nuôi tôm sú");
+        assertThat(message.sound()).isEqualTo(PushSound.MAN_THAP);
     }
 
     /** Ruộng lúa giống 95 ngày gieo cách đây 40 ngày: hôm nay đang làm đòng – trổ (4‰) */
@@ -227,6 +245,7 @@ class StationWatchJobTest {
         assertThat(sent.getValue().body()).startsWith("Trữ đầy ao trước hết ngày ");
         assertThat(sent.getValue().body()).doesNotContain("Lấy nước được");
         assertThat(sent.getValue().url()).isEqualTo("/fields");
+        assertThat(sent.getValue().sound()).isEqualTo(PushSound.KE_HOACH_DOI);
         assertThat(watch.getPlanDigest()).contains("STORE:" + TODAY.plusDays(1));
         verify(watchRepository).saveAll(List.of(watch));
     }
@@ -352,6 +371,7 @@ class StationWatchJobTest {
         verify(pushService, times(1)).notifyUser(eq(10L), sent.capture());
         assertThat(sent.getValue().title()).isEqualTo("Lịch bón phân đổi: Ruộng sau nhà");
         assertThat(sent.getValue().body()).contains("20/11").doesNotContain("Đổi KCl");
+        assertThat(sent.getValue().sound()).isNull();
         verify(watchRepository).saveAll(List.of(watch));
     }
 

@@ -167,6 +167,22 @@ class PushServiceTest {
         assertThat(message.title()).isEqualTo("Cảnh báo mức cao: Mỹ Tho");
         assertThat(message.body()).isEqualTo("Độ mặn 5,25‰, vượt ngưỡng 4‰");
         assertThat(message.url()).isEqualTo("/alerts");
+        assertThat(message.sound()).isEqualTo(PushSound.CANH_BAO_MAN);
+    }
+
+    @Test
+    void nonSalinityAlertKeepsTheDefaultSound() {
+        assertThat(PushService.alertMessage(new AlertCreatedEvent(9L, 3L, "Mỹ Tho", "water_level", ">", 1.8, 1.5, AlertSeverity.MEDIUM))
+                .sound()).isNull();
+        assertThat(PushService.alertMessage(new AlertCreatedEvent(9L, 3L, "Mỹ Tho", "salinity", "<", 0.1, 0.2, AlertSeverity.LOW))
+                .sound()).isNull();
+    }
+
+    @Test
+    void webPushPayloadLeavesOutTheAndroidSound() throws Exception {
+        String json = new com.fasterxml.jackson.databind.ObjectMapper()
+                .writeValueAsString(new PushMessage("t", "b", "/alerts", "x", PushSound.CANH_BAO_MAN));
+        assertThat(json).doesNotContain("sound").contains("\"tag\":\"x\"");
     }
 
     @Test

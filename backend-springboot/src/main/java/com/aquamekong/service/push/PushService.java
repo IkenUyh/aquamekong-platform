@@ -145,7 +145,8 @@ public class PushService {
         };
         String body = metric[0] + " " + format(event.value()) + metric[1] + ", " + comparison + " " + format(event.threshold()) + metric[1];
         String title = "Cảnh báo " + severityLabel(event.severity()) + ": " + event.stationName();
-        return new PushMessage(title, body, "/alerts", "alert-" + event.alertId());
+        boolean salinityHigh = "salinity".equals(event.metricType()) && event.operator().startsWith(">");
+        return new PushMessage(title, body, "/alerts", "alert-" + event.alertId(), salinityHigh ? PushSound.CANH_BAO_MAN : null);
     }
 
     private List<PushResult> deliver(List<PushSubscription> subscriptions, PushMessage message) {
