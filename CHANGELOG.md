@@ -5,8 +5,8 @@ Các thay đổi đáng chú ý của AquaMekong, mới nhất ở trên. Phiên
 ## [Chưa phát hành]
 
 ### Thay đổi
-- Nạp dữ liệu RYNAN hằng ngày tạo luôn các trạm RYNAN có đo mặn chưa có trong hệ thống: từ 40 lên 101 trạm. Trạm mới có lịch sử từ các file RYNAN đã nạp (từ 12/2024); trạm có dưới 2 năm số đo thì dự báo giữ nguyên số đo mới nhất.
-- Loại 46 trạm có dữ liệu kém cho việc train mô hình: 38 trạm chỉ đo mực nước, và các trạm ngừng gửi số liệu, ngừng đo mặn hoặc có khoảng trống dài (Cầu Rạch Chùa, Cống Vĩnh Phong 18, Gò Quao, Hỏa Tiến, Kênh Cấp 10, Minh Hòa, Phước An, Trà Quýt). Trạm và số đo của chúng bị xoá ở lần nạp dữ liệu kế tiếp, danh sách và lý do nằm trong `ml-service/app/ingest/excluded_stations.csv`. An Hiệp có khoảng trống 70 ngày nhưng được giữ vì thuộc đồ thị ST-GNN.
+- Nạp dữ liệu RYNAN hằng ngày tạo luôn các trạm RYNAN có đo mặn chưa có trong hệ thống: từ 40 lên khoảng 100 trạm. Trạm mới có lịch sử từ các file RYNAN đã nạp (từ 12/2024); trạm có dưới 2 năm số đo thì dự báo giữ nguyên số đo mới nhất.
+- Loại 45 trạm có dữ liệu kém cho việc train mô hình: 38 trạm chỉ đo mực nước, và các trạm ngừng gửi số liệu, ngừng đo mặn hoặc có khoảng trống dài (Cống Vĩnh Phong 18, Gò Quao, Hỏa Tiến, Kênh Cấp 10, Minh Hòa, Phước An, Trà Quýt). Trạm và số đo của chúng bị xoá ở lần nạp dữ liệu kế tiếp, danh sách và lý do nằm trong `ml-service/app/ingest/excluded_stations.csv`. An Hiệp có khoảng trống 70 ngày nhưng được giữ vì thuộc đồ thị ST-GNN. Cầu Rạch Chùa - Kênh Gia Vàm ngừng gửi số liệu từ 30/09 nhưng cũng được giữ (đang ở trạng thái ngừng hoạt động), vì nhóm đang chờ RYNAN xác nhận thiết bị và xoá trạm sẽ mất cả lịch sử số đo của nó.
 
 ## [0.7.1] - 2026-10-17
 
