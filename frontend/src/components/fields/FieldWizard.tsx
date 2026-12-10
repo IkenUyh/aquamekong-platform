@@ -8,6 +8,7 @@ import { cropStepError, fieldRequest, type FieldForm } from '../../utils/fieldFo
 import { formatDistance, nearestStations, type LatLng } from '../../utils/geo';
 import { formatNumber } from '../../utils/salinity';
 import { CropImage } from './CropImage';
+import { SowingPicker } from './SowingCalendarBlock';
 
 /** Tên ngắn trên thẻ chọn: bỏ chữ "Nuôi" (thẻ đã có ảnh con vật), viết hoa chữ đầu */
 function shortName(name: string): string {
@@ -120,6 +121,12 @@ export function FieldWizard({ crops, stations, initial, isNew, saving, onSave, o
                 {schedule && (
                   <p className="mt-1 text-xs text-gray-500">App tính giai đoạn {crop.name.toLowerCase()} từ ngày gieo và số ngày của giống.</p>
                 )}
+                {schedule && form.stationId !== '' && (
+                  <div className="mt-2">
+                    <SowingPicker stationId={form.stationId} cropCode={form.cropCode} varietyDays={form.varietyDays}
+                      plantedOn={form.plantedOn} onPick={(d) => set('plantedOn', d)} />
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -153,6 +160,11 @@ export function FieldWizard({ crops, stations, initial, isNew, saving, onSave, o
               </button>
             </div>
           </div>
+
+          {schedule && form.stationId !== '' && (
+            <SowingPicker stationId={form.stationId} cropCode={form.cropCode} varietyDays={form.varietyDays}
+              plantedOn={form.plantedOn} />
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

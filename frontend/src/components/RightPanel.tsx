@@ -1,4 +1,5 @@
 import React from 'react';
+import { useFarmerMode } from '../hooks/useFarmerMode';
 import { useForecast } from '../hooks/useForecast';
 import { useStationsList } from '../hooks/useStations';
 import { formatMeasuredAt, isReporting } from '../utils/salinity';
@@ -6,6 +7,7 @@ import { ForecastSummaryPanel } from './ForecastSummaryPanel';
 import { ForecastChart } from './ForecastChart';
 import { RecommendationPanel } from './RecommendationPanel';
 import { AlertPanel } from './AlertPanel';
+import { SalinityClimatologyCard } from './SalinityClimatologyCard';
 import { SummaryMetricCards } from './SummaryMetricCards';
 import { StationFieldsExposure } from './fields/ExposureBlock';
 
@@ -17,6 +19,7 @@ export function RightPanel({ stationId }: { stationId: number | null }) {
   const silent = !!station && !isReporting(station.lastMeasuredAt);
   const { data: forecasts = [], isLoading } = useForecast(silent ? null : stationId);
   const stationName = station?.name;
+  const farmerMode = useFarmerMode().on;
 
   return (
     <>
@@ -46,6 +49,7 @@ export function RightPanel({ stationId }: { stationId: number | null }) {
       ) : null}
 
       {stationId !== null && <StationFieldsExposure stationId={stationId} />}
+      {stationId !== null && !farmerMode && <SalinityClimatologyCard stationId={stationId} />}
 
       <SummaryMetricCards />
     </>
