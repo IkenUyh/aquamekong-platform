@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   fetch:
-    name: Fetch RYNAN → Google Drive
+    name: Fetch RYNAN → Google Drive + EC2
     # Cùng bản Ubuntu với EC2; ubuntu-latest do GitHub tự đổi phiên bản
     runs-on: ubuntu-26.04
     timeout-minutes: 120
@@ -57,3 +57,35 @@ jobs:
           python scripts/rynan_fetch.py
           --from "${FROM_DATE:-$(TZ=Asia/Ho_Chi_Minh date -d '3 days ago' +%F)}" --to "${TO_DATE:-yesterday}"
           --out "$RUNNER_TEMP/rynan" --upload
+
+      # Đẩy thẳng file vào inbox trên EC2. ml-service vẫn tải từ Drive bằng API key, nhưng Google chặn IP server
+      # (trang "Sorry...", 403) sau một đợt tải nhiều file (10/12/2026). Drive giữ bản lưu, nạp hai lần không tạo số đo trùng.
+      - name: Copy to EC2 inbox
+        timeout-minutes: 10
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::notice::Chưa có secret DEPLOY_SSH_KEY, chỉ tải lên Drive"
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Giải nén vào thư mục tạm cùng ổ với inbox (/tmp của server là tmpfs) rồi mv từng file: job inbox không bao giờ
+          # đọc file chép dở. Inbox thuộc uid 10001 của container nên cần sudo.
+          tar czf - -C "$RUNNER_TEMP/rynan" . \
+            | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=20 "$TARGET" 'set -e
+              cd aquamekong-platform/data
+              tmp=$(mktemp -d .rynan-upload.XXXXXX)
+              trap "rm -rf $tmp" EXIT
+              tar xzf - -C "$tmp"
+              n=$(find "$tmp" -maxdepth 1 -name "rynan_*.csv" | wc -l)
+              if [ "$n" -gt 0 ]; then
+                sudo chown 10001:10001 "$tmp"/rynan_*.csv
+                sudo mv "$tmp"/rynan_*.csv inbox/
+              fi
+              echo "Đã chép $n file vào inbox"'
