@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  CHOICE_KEY, farmerDayLabel, farmerScheduleError, farmerVerdict, FARMER_VERDICT, MODE_KEY, parseChoice,
-  readFarmerState, resetFarmerMemory, writeFarmerChoice, writeFarmerMode,
+  APP_DEFAULT_KEY, CHOICE_KEY, enableOnFirstAppRun, farmerDayLabel, farmerScheduleError, farmerVerdict, FARMER_VERDICT, MODE_KEY, parseChoice,
+  readFarmerState, resetFarmerMemory, withStation, writeFarmerChoice, writeFarmerMode,
 } from './farmerMode';
 import type { WaterDayStatus } from '../api/fieldApi';
 
@@ -71,6 +71,38 @@ describe('farmer mode storage', () => {
     expect(parseChoice('{"stationId":3,"cropCode":""}')).toBeNull();
     expect(parseChoice('{"stationId":3,"cropCode":"lua","plantedOn":"01/11/2026","varietyDays":-1,"fieldId":7}'))
       .toEqual({ stationId: 3, cropCode: 'lua', fieldId: 7 });
+  });
+});
+
+describe('enableOnFirstAppRun', () => {
+  beforeEach(() => resetFarmerMemory());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('turns farmer mode on the first time the app opens', () => {
+    const storage = fakeStorage();
+    vi.stubGlobal('localStorage', storage);
+    expect(enableOnFirstAppRun()).toBe(true);
+    expect(readFarmerState().on).toBe(true);
+    expect(storage.data.get(APP_DEFAULT_KEY)).toBe('1');
+  });
+
+  it('does not turn it back on after the user left it', () => {
+    vi.stubGlobal('localStorage', fakeStorage());
+    enableOnFirstAppRun();
+    writeFarmerMode(false);
+    expect(enableOnFirstAppRun()).toBe(false);
+    expect(readFarmerState().on).toBe(false);
+  });
+});
+
+describe('withStation', () => {
+  it('keeps the crop and schedule', () => {
+    expect(withStation({ stationId: 3, cropCode: 'lua', plantedOn: '2026-11-01', varietyDays: 95 }, 8))
+      .toEqual({ stationId: 8, cropCode: 'lua', plantedOn: '2026-11-01', varietyDays: 95 });
+  });
+
+  it('drops the saved field, which belongs to its own station', () => {
+    expect(withStation({ stationId: 3, cropCode: 'dua', fieldId: 7 }, 8)).toEqual({ stationId: 8, cropCode: 'dua' });
   });
 });
 

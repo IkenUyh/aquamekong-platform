@@ -7,6 +7,8 @@ import type { PlanVerdict, WaterDay, WaterDayStatus } from '../api/fieldApi';
 
 export const MODE_KEY = 'aquamekong.farmerMode';
 export const CHOICE_KEY = 'aquamekong.farmerChoice';
+/** Đã áp mặc định của app (bật chế độ Nông dân lần mở đầu tiên) */
+export const APP_DEFAULT_KEY = 'aquamekong.farmerAppDefault';
 
 export interface FarmerChoice {
   stationId: number;
@@ -65,6 +67,15 @@ export function parseChoice(raw: string | null): FarmerChoice | null {
   }
 }
 
+/**
+ * Đổi trạm từ màn hình trả lời: giữ cây, ngày gieo và số ngày giống. Lựa chọn từ ruộng đã khai thành lựa chọn trạm + cây
+ * (ruộng gắn với trạm của nó).
+ */
+export function withStation(choice: FarmerChoice, stationId: number): FarmerChoice {
+  const { fieldId: _field, ...rest } = choice;
+  return { ...rest, stationId };
+}
+
 export function readFarmerState(): FarmerState {
   return { on: read(MODE_KEY) === '1', choice: parseChoice(read(CHOICE_KEY)) };
 }
@@ -75,6 +86,17 @@ export function writeFarmerMode(on: boolean) {
 
 export function writeFarmerChoice(choice: FarmerChoice | null) {
   write(CHOICE_KEY, choice ? JSON.stringify(choice) : null);
+}
+
+/**
+ * App: lần mở đầu tiên tự bật chế độ Nông dân. Chỉ làm một lần, người dùng đã về chế độ đầy đủ thì không bật lại.
+ * Trả về true khi vừa bật.
+ */
+export function enableOnFirstAppRun(): boolean {
+  if (read(APP_DEFAULT_KEY) != null) return false;
+  write(APP_DEFAULT_KEY, '1');
+  writeFarmerMode(true);
+  return true;
 }
 
 /** Chỉ dùng trong test: xoá bản trong bộ nhớ */

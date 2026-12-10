@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { fixedDays, needsSchedule, type Crop } from '../../api/cropApi';
 import type { FieldProfile } from '../../api/fieldApi';
 import { useMyLocation } from '../../hooks/useMyLocation';
 import { isNativeApp } from '../../platform';
 import type { Station } from '../../types';
-import { BIG_BUTTON, farmerScheduleError, VARIETY_DAY_CHIPS, type FarmerChoice } from '../../utils/farmerMode';
-import { formatDistance, nearestStations } from '../../utils/geo';
+import {
+  BIG_BUTTON, farmerScheduleError, VARIETY_DAY_CHIPS, withStation, type FarmerChoice,
+} from '../../utils/farmerMode';
+import { distanceKm, formatDistance, nearestStations } from '../../utils/geo';
 import {
   classifySalinity, formatNumber, isReporting, SALINITY_CLASS_COLORS, SALINITY_CLASS_SHORT_LABELS,
 } from '../../utils/salinity';
 import { CropImage } from '../fields/CropImage';
 
-type Step = 'station' | 'crop' | 'schedule';
+export type FarmerSetupStep = 'station' | 'crop' | 'schedule';
 
 const DENIED_HINT = isNativeApp
   ? 'App chưa được phép lấy vị trí. Mở Cài đặt điện thoại → Ứng dụng → AquaMekong → Quyền → Vị trí. Hoặc chọn trạm trong danh sách dưới đây.'
@@ -22,11 +25,12 @@ const shortCropName = (name: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-function StepTitle({ n, total, children }: { n: number; total: number; children: React.ReactNode }) {
+/** Tiêu đề bước; n bỏ trống khi chỉ đổi một thứ từ màn hình trả lời (không phải luồng nhiều bước) */
+function StepTitle({ n, children }: { n?: number; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-lg text-gray-600 num">Bước {n}/{total}</p>
-      <h2 className="text-2xl font-bold text-gray-900">{children}</h2>
+      {n != null && <p className="text-lg text-gray-600 num">Bước {n}/2</p>}
+      <h2 className="text-2xl font-bold text-gray-900 text-balance">{children}</h2>
     </div>
   );
 }
@@ -58,20 +62,28 @@ function StationButton({ station, km, selected, onClick }: {
 }
 
 /**
- * Cài đặt một lần của chế độ Nông dân: (1) trạm gần tôi (GPS chỉ dùng trên máy) hoặc chọn trong danh sách, (2) cây
- * trồng bằng ô ảnh lớn, (3) chỉ với lúa: ngày gieo và số ngày của giống. Người có ruộng đã khai chọn luôn ruộng đó.
+ * Chọn trạm + cây của chế độ Nông dân.
+ *
+ * Lần đầu (chưa có `initial`): (1) xin vị trí ngay và tự chọn trạm gần nhất (vị trí chỉ dùng trên máy), từ chối thì
+ * chọn trong danh sách, (2) cây trồng bằng ô ảnh lớn, với lúa thêm ngày gieo và số ngày của giống. Người có ruộng đã
+ * khai thấy ruộng của mình ở bước 1 nên không tự chọn trạm.
+ *
+ * Từ màn hình trả lời (`initial` + `start`): chỉ đổi trạm (giữ cây) hoặc chỉ đổi cây (giữ trạm).
  */
-export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel }: {
+export function FarmerSetup({ stations, crops, fields, initial, start = 'station', onDone, onCancel }: {
   stations: Station[];
   crops: Crop[];
   /** Ruộng tài khoản đang xem đã khai (có trạm) */
   fields: FieldProfile[];
   initial: FarmerChoice | null;
+  /** Bước mở ra khi đổi từ màn hình trả lời */
+  start?: Exclude<FarmerSetupStep, 'schedule'>;
   onDone: (choice: FarmerChoice) => void;
   onCancel?: () => void;
 }) {
-  const [step, setStep] = useState<Step>('station');
-  const [stationId, setStationId] = useState<number | null>(initial?.fieldId ? null : initial?.stationId ?? null);
+  const firstRun = initial == null;
+  const [step, setStepState] = useState<FarmerSetupStep>(firstRun ? 'station' : start);
+  const [stationId, setStationId] = useState<number | null>(initial?.stationId ?? null);
   const [cropCode, setCropCode] = useState<string | null>(initial?.fieldId ? null : initial?.cropCode ?? null);
   const [plantedOn, setPlantedOn] = useState(initial?.plantedOn ?? '');
   const [days, setDays] = useState<number | null>(initial?.varietyDays ?? null);
@@ -80,17 +92,52 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
   const [showList, setShowList] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { position, status, locate } = useMyLocation();
+  /** Trạm do app tự chọn theo vị trí (để nói rõ ở bước 2), chỉ tự chọn một lần */
+  const [autoPicked, setAutoPicked] = useState(false);
+  const autoTried = useRef(false);
 
   const active = stations.filter((s) => s.status === 'ACTIVE');
   const nearby = position ? nearestStations(active, position, 3) : [];
+  const nearestId = nearby[0]?.station.id;
   const sorted = [...active].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   const current = stationId == null ? undefined : stations.find((s) => s.id === stationId);
+  const currentKm = current && position
+    ? distanceKm(position, { lat: current.latitude, lng: current.longitude }) : undefined;
   const crop = crops.find((c) => c.code === cropCode);
-  const total = crop && needsSchedule(crop) ? 3 : 2;
+  // Luồng lần đầu đánh số bước; đổi một thứ từ màn hình trả lời thì không
+  const stepNo = (n: number) => (firstRun ? n : undefined);
+  const autoStation = firstRun && fields.length === 0;
+  const noLocation = status === 'denied' || status === 'unavailable';
+  // Lần đầu đang tìm: thay nút "Tìm trạm gần tôi" bằng dòng trạng thái
+  const searching = firstRun && (status === 'locating' || (status === 'ready' && nearby.length === 0));
+
+  const setStep = (next: FarmerSetupStep) => {
+    setStepState(next);
+    window.scrollTo?.(0, 0);
+  };
+
+  // Lần đầu: xin vị trí ngay khi mở, không bắt bấm nút; có vị trí và danh sách trạm thì chọn trạm gần nhất
+  useEffect(() => {
+    if (!firstRun || step !== 'station' || autoTried.current) return;
+    if (status === 'idle') {
+      locate();
+    } else if (status === 'ready' && nearestId != null) {
+      autoTried.current = true;
+      if (!autoStation) return;
+      setStationId(nearestId);
+      setAutoPicked(true);
+      setStepState('crop');
+    } else if (status === 'denied' || status === 'unavailable') {
+      autoTried.current = true;
+    }
+  }, [firstRun, step, status, nearestId, autoStation, locate]);
 
   const pickStation = (id: number) => {
     setStationId(id);
-    setStep('crop');
+    setAutoPicked(false);
+    // Đổi trạm từ màn hình trả lời: giữ cây đã chọn
+    if (initial && start === 'station') onDone(withStation(initial, id));
+    else setStep('crop');
   };
 
   const pickCrop = (c: Crop) => {
@@ -107,10 +154,30 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
     if (!err && days != null) onDone({ stationId, cropCode: crop.code, plantedOn, varietyDays: days });
   };
 
+  const cancelButton = onCancel && (
+    <button type="button" onClick={onCancel} className={`${BIG_BUTTON} w-full border-2 border-gray-300 bg-white text-gray-800`}>
+      Thôi, giữ như cũ
+    </button>
+  );
+
   if (step === 'crop') {
     return (
       <section className="space-y-4">
-        <StepTitle n={2} total={total}>Bạn trồng / nuôi gì?</StepTitle>
+        {firstRun && current && (
+          <div className="flex items-center gap-3 rounded-xl border-2 border-gray-200 bg-white py-2 pl-4 pr-2">
+            <p className="min-w-0 flex-1">
+              <span className="block text-lg text-gray-600">{autoPicked ? 'Trạm gần bạn nhất' : 'Trạm'}</span>
+              <span className="block text-xl font-semibold text-gray-900 num">
+                {current.name}{currentKm != null && <span className="font-normal text-gray-700">, cách {formatDistance(currentKm)}</span>}
+              </span>
+            </p>
+            <button type="button" onClick={() => setStep('station')}
+              className={`${BIG_BUTTON} shrink-0 text-primary underline underline-offset-4 transition-[background-color,transform] duration-150 hover:bg-primary-50 active:scale-[0.96]`}>
+              Đổi
+            </button>
+          </div>
+        )}
+        <StepTitle n={stepNo(2)}>{firstRun ? 'Bạn trồng / nuôi gì?' : 'Đổi cây trồng / vật nuôi'}</StepTitle>
         <div role="radiogroup" aria-label="Cây trồng / vật nuôi" className="grid grid-cols-2 gap-3">
           {crops.map((c) => {
             const selected = c.code === cropCode;
@@ -124,9 +191,7 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
             );
           })}
         </div>
-        <button type="button" onClick={() => setStep('station')} className={`${BIG_BUTTON} w-full border-2 border-gray-300 bg-white text-gray-800`}>
-          Quay lại chọn trạm
-        </button>
+        {cancelButton}
       </section>
     );
   }
@@ -135,7 +200,7 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
     const fixed = fixedDays(crop);
     return (
       <section className="space-y-5">
-        <StepTitle n={3} total={3}>{shortCropName(crop.name)} gieo ngày nào?</StepTitle>
+        <StepTitle n={stepNo(2)}>{shortCropName(crop.name)} gieo ngày nào?</StepTitle>
         <div>
           <label htmlFor="farmer-planted" className="block text-lg font-semibold text-gray-900">Ngày gieo sạ</label>
           <input id="farmer-planted" type="date" value={plantedOn} onChange={(e) => setPlantedOn(e.target.value)}
@@ -199,22 +264,35 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
         </div>
       )}
 
-      <StepTitle n={1} total={total}>Trạm gần bạn</StepTitle>
-      <p className="text-lg text-gray-700">Vị trí chỉ dùng trên máy này để tìm trạm, không gửi lên máy chủ.</p>
+      <StepTitle n={stepNo(1)}>{firstRun ? 'Trạm gần bạn' : 'Đổi trạm'}</StepTitle>
+      <p className="text-lg text-gray-700">
+        {firstRun && 'Cho phép dùng vị trí để app tìm trạm gần ruộng của bạn. '}
+        Vị trí chỉ dùng trên máy này, không gửi lên máy chủ.
+      </p>
 
-      {current && (
+      {searching && (
+        <p role="status" className="flex items-center gap-3 rounded-xl border-2 border-gray-200 bg-white px-4 py-3 text-lg text-gray-800">
+          <LoaderCircle className="h-6 w-6 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+          Đang tìm trạm gần bạn...
+        </p>
+      )}
+
+      {/* Trạm đang chọn đã nằm trong danh sách gần nhất (viền đậm) thì không lặp lại */}
+      {current && !(status === 'ready' && nearby.some((n) => n.station.id === current.id)) && (
         <div className="space-y-2">
           <p className="text-lg text-gray-700">Trạm đang chọn:</p>
           <StationButton station={current} selected onClick={() => pickStation(current.id)} />
         </div>
       )}
 
-      <button type="button" onClick={() => locate()} disabled={status === 'locating'}
-        className={`${BIG_BUTTON} w-full bg-primary text-white disabled:opacity-60`}>
-        {status === 'locating' ? 'Đang tìm vị trí...' : status === 'ready' ? 'Tìm lại trạm gần tôi' : 'Tìm trạm gần tôi'}
-      </button>
+      {!searching && !noLocation && (
+        <button type="button" onClick={() => locate()} disabled={status === 'locating'}
+          className={`${BIG_BUTTON} w-full bg-primary text-white disabled:opacity-60`}>
+          {status === 'locating' ? 'Đang tìm vị trí...' : status === 'ready' ? 'Tìm lại trạm gần tôi' : 'Tìm trạm gần tôi'}
+        </button>
+      )}
 
-      {(status === 'denied' || status === 'unavailable') && (
+      {noLocation && (
         <p role="alert" className="text-lg text-gray-800">
           {status === 'denied' ? DENIED_HINT : 'Không lấy được vị trí trên máy này. Chọn trạm trong danh sách dưới đây.'}
         </p>
@@ -230,7 +308,7 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
         </ul>
       )}
 
-      {showList || status === 'denied' || status === 'unavailable' ? (
+      {showList || noLocation ? (
         <div>
           <label htmlFor="farmer-station" className="block text-lg font-semibold text-gray-900">Chọn trạm trong danh sách</label>
           <select id="farmer-station" value={stationId ?? ''}
@@ -249,11 +327,15 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
         </button>
       )}
 
-      {onCancel && (
-        <button type="button" onClick={onCancel} className={`${BIG_BUTTON} w-full text-primary underline`}>
-          Thôi, giữ như cũ
+      {/* Không có vị trí: danh sách là đường chính, thử lại vị trí là nút phụ */}
+      {noLocation && (
+        <button type="button" onClick={() => { autoTried.current = false; locate(); }}
+          className={`${BIG_BUTTON} w-full border-2 border-gray-300 bg-white text-gray-800`}>
+          Thử tìm trạm gần tôi lần nữa
         </button>
       )}
+
+      {cancelButton}
     </section>
   );
 }

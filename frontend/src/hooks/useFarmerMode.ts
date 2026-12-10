@@ -1,7 +1,11 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { isNativeApp } from '../platform';
 import {
-  CHOICE_KEY, MODE_KEY, readFarmerState, writeFarmerChoice, writeFarmerMode, type FarmerChoice, type FarmerState,
+  CHOICE_KEY, enableOnFirstAppRun, MODE_KEY, readFarmerState, writeFarmerChoice, writeFarmerMode, type FarmerChoice, type FarmerState,
 } from '../utils/farmerMode';
+
+// App Android/iOS mở thẳng vào chế độ Nông dân lần đầu; trên web mặc định tắt
+if (isNativeApp) enableOnFirstAppRun();
 
 // Một bản trạng thái dùng chung cho mọi component (Navbar, BottomNav, router, trang Nông dân)
 let state: FarmerState = readFarmerState();
