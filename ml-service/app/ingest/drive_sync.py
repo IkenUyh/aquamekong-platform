@@ -7,6 +7,7 @@ Folder phải đặt quyền "Bất kỳ ai có đường liên kết" vì job �
 import logging
 import os
 import re
+import time
 from pathlib import Path
 
 import requests
@@ -20,6 +21,12 @@ FILES_URL = "https://www.googleapis.com/drive/v3/files"
 NAME_PATTERN = re.compile(r"^rynan_\d{4}-\d{2}-\d{2}\.csv$")
 # ingest:drive:<file id> = modifiedTime đã tải; file bị ghi đè trên Drive (chạy lại ngày đó) thì tải lại
 DONE_KEY = "ingest:drive:{}"
+# Tải dồn cả nghìn file liền nhau thì Google coi là bot và trả 403 cho mọi file của IP đó hàng giờ liền.
+# Nên mỗi lượt tải tối đa MAX_DOWNLOADS_PER_RUN file, nghỉ DOWNLOAD_PAUSE_SECONDS giữa hai file,
+# và dừng cả lượt ngay khi Google từ chối (403/429) thay vì thử tiếp từng file.
+MAX_DOWNLOADS_PER_RUN = 200
+DOWNLOAD_PAUSE_SECONDS = 2.0
+REFUSED_STATUSES = {403, 429}
 
 
 def list_files(folder_id: str, api_key: str, session=requests) -> list:
@@ -56,7 +63,14 @@ def download(file: dict, api_key: str, inbox: Path, session=requests) -> Path:
     return target
 
 
-def sync_drive(folder_id=None, api_key=None, inbox_dir=None, redis_client=None, session=requests) -> list:
+def _status(error):
+    # Không ghi str(error) của requests: trong đó có URL kèm API key
+    response = getattr(error, "response", None)
+    return response.status_code if response is not None else None
+
+
+def sync_drive(folder_id=None, api_key=None, inbox_dir=None, redis_client=None, session=requests,
+               sleep=time.sleep) -> list:
     """Trả về tên các file vừa tải vào inbox."""
     settings = get_settings()
     folder_id = folder_id if folder_id is not None else settings.gdrive_folder_id
@@ -73,19 +87,30 @@ def sync_drive(folder_id=None, api_key=None, inbox_dir=None, redis_client=None, 
         done = {f["id"]: redis_client.get(DONE_KEY.format(f["id"])) for f in files}
     except Exception as e:
         # Redis hỏng mà vẫn chạy thì lần nào cũng tải lại cả folder; đợi lần sau
-        logger.error(f"Không đọc được folder Google Drive hoặc Redis: {e}")
+        logger.error(f"Không đọc được folder Google Drive hoặc Redis: {type(e).__name__} {_status(e) or ''}")
         return []
 
+    # Mới nhất trước: khi đang lấy bù nhiều ngày, file của hôm qua vẫn về ngay ở lượt đầu
+    pending = sorted((f for f in files if done[f["id"]] != f["modifiedTime"]),
+                     key=lambda f: f["name"], reverse=True)
     downloaded = []
-    for file in sorted(files, key=lambda f: f["name"]):
-        if done[file["id"]] == file["modifiedTime"]:
-            continue
+    for i, file in enumerate(pending[:MAX_DOWNLOADS_PER_RUN]):
+        if i:
+            sleep(DOWNLOAD_PAUSE_SECONDS)
         try:
             download(file, api_key, inbox, session)
             redis_client.set(DONE_KEY.format(file["id"]), file["modifiedTime"])
             downloaded.append(file["name"])
+        except requests.HTTPError as e:
+            status = _status(e)
+            if status in REFUSED_STATUSES:
+                logger.error(f"Google Drive từ chối tải {file['name']} (HTTP {status}), dừng lượt này "
+                             f"và thử lại ở lượt sau; còn {len(pending) - len(downloaded)} file chưa tải")
+                break
+            logger.error(f"Tải {file['name']} từ Google Drive thất bại: HTTP {status}")
         except Exception as e:
-            logger.error(f"Tải {file['name']} từ Google Drive thất bại: {e}")
+            logger.error(f"Tải {file['name']} từ Google Drive thất bại: {type(e).__name__}")
     if downloaded:
-        logger.info(f"Đã tải {len(downloaded)} file từ Google Drive vào inbox: {downloaded}")
+        logger.info(f"Đã tải {len(downloaded)} file từ Google Drive vào inbox "
+                    f"({downloaded[-1]} → {downloaded[0]}), còn {len(pending) - len(downloaded)} file chờ")
     return downloaded

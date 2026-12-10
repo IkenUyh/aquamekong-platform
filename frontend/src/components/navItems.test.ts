@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_ITEMS, topRoleLabel, visibleNavItems } from './navItems';
+import { fitNav, NAV_ITEMS, topRoleLabel, visibleNavItems } from './navItems';
 
 describe('topRoleLabel', () => {
   it('shows only the highest role of an account with several', () => {
@@ -33,5 +33,27 @@ describe('visibleNavItems', () => {
     expect(shown).not.toContain('/developers');
     expect(shown).not.toContain('/admin');
     expect(shown).toEqual(expect.arrayContaining(['/', '/fields', '/map', '/forecast', '/alerts']));
+  });
+});
+
+describe('fitNav', () => {
+  const full = [100, 120, 130];
+  const short = [60, 50, 50];
+
+  it('keeps the full labels while they fit', () => {
+    expect(fitNav(350, full, short, 70)).toEqual({ labels: 'full', inline: 3 });
+  });
+
+  it('switches every tab to its short label before hiding any', () => {
+    expect(fitNav(349, full, short, 70)).toEqual({ labels: 'short', inline: 3 });
+    expect(fitNav(160, full, short, 70)).toEqual({ labels: 'short', inline: 3 });
+  });
+
+  it('moves the last tabs into "Thêm", leaving room for the button', () => {
+    // Thêm 20 + 60 + 50 = 130 vừa 159, thêm tab thứ ba (50) thì không
+    expect(fitNav(159, full, short, 20)).toEqual({ labels: 'short', inline: 2 });
+    // Thêm 70 + 60 = 130 vừa 159
+    expect(fitNav(159, full, short, 70)).toEqual({ labels: 'short', inline: 1 });
+    expect(fitNav(129, full, short, 70)).toEqual({ labels: 'short', inline: 0 });
   });
 });
