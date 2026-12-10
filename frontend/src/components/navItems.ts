@@ -4,7 +4,7 @@ import {
 
 export interface NavItem {
   label: string;
-  /** Nhãn ngắn cho lg–xl (7 tab không xuống dòng) và thanh tab dưới trên điện thoại */
+  /** Nhãn ngắn khi thanh trên không đủ chỗ cho nhãn đầy đủ (xem fitNav), và thanh tab dưới trên điện thoại */
   short: string;
   path: string;
   icon: LucideIcon;
@@ -35,6 +35,27 @@ export function visibleNavItems(
   items: NavItem[], hasRole: (...roles: string[]) => boolean, farmerMode: boolean,
 ): NavItem[] {
   return items.filter((item) => (!item.roles || hasRole(...item.roles)) && !(farmerMode && item.expert));
+}
+
+export interface NavFit {
+  labels: 'full' | 'short';
+  /** Số tab đầu hiện trên thanh, các tab sau nằm trong menu "Thêm" */
+  inline: number;
+}
+
+/**
+ * Chọn cách hiện các tab trong khoảng `available` px: đủ chỗ thì nhãn đầy đủ, không thì nhãn ngắn, vẫn không đủ thì
+ * nhãn ngắn cho các tab đầu và gom phần còn lại vào "Thêm" (rộng `more`). Độ rộng mỗi tab đã gồm khoảng cách giữa tab.
+ * Số tab đổi theo vai trò và chế độ Nông dân, và chữ to lên khi trình duyệt zoom, nên phải đo chứ không dựa vào breakpoint.
+ */
+export function fitNav(available: number, full: number[], short: number[], more: number): NavFit {
+  const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
+  if (sum(full) <= available) return { labels: 'full', inline: full.length };
+  if (sum(short) <= available) return { labels: 'short', inline: short.length };
+  let used = more;
+  let inline = 0;
+  while (inline < short.length && used + short[inline] <= available) used += short[inline++];
+  return { labels: 'short', inline };
 }
 
 /** 2 chữ cái đầu của tên, dùng làm avatar */
