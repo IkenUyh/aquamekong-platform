@@ -1,6 +1,8 @@
 # Data
 Data/
 *.csv
+# Danh sách trạm loại (mã, tên, lý do; không có số đo)
+!ml-service/app/ingest/excluded_stations.csv
 
 # Model Weights
 *.pth

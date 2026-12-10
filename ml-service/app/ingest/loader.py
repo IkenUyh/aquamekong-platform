@@ -12,7 +12,7 @@ from sqlalchemy import text
 from app.db import get_engine
 from app.ingest.features_store import append_features
 from app.ingest.parsers import parse_file
-from app.ingest.stations import upsert_stations
+from app.ingest.stations import EXCLUDED_STATION_CODES, upsert_stations
 from app.pipeline.sensors import get_crawler_sensor_mapping
 
 logger = logging.getLogger(__name__)
@@ -60,16 +60,22 @@ def import_file(path, dry_run: bool = False, engine=None) -> ImportReport:
     with engine.connect() as conn:
         trans = conn.begin()
         try:
-            stations = upsert_stations(conn, parsed.stations, create=parsed.creates_stations)
+            measured = parsed.measurements
+            salinity_codes = set(measured.loc[measured["metric_type"] == "salinity", "station_code"])
+            stations = upsert_stations(conn, parsed.stations, create=parsed.creates_stations,
+                                       salinity_codes=salinity_codes)
             sensors = get_crawler_sensor_mapping(conn)
-            rows = parsed.measurements.merge(sensors, on=["station_code", "metric_type"], how="inner")
-            unmatched = len(parsed.measurements) - len(rows)
+            rows = measured.merge(sensors, on=["station_code", "metric_type"], how="inner")
+            unmatched = len(measured) - len(rows)
             if unmatched:
-                missing = sorted(set(parsed.measurements["station_code"]) - set(sensors["station_code"]))
-                if parsed.creates_stations:
-                    logger.warning(f"{unmatched} số đo không có sensor CRAWLER (trạm chưa có trong DB: {missing[:10]})")
-                else:
-                    logger.info(f"Bỏ qua {unmatched} số đo của {len(missing)} trạm hệ thống không theo dõi")
+                missing = set(measured["station_code"]) - set(sensors["station_code"])
+                excluded = missing & EXCLUDED_STATION_CODES
+                no_salinity = missing - excluded - salinity_codes
+                other = sorted(missing - excluded - no_salinity)
+                logger.info(f"Bỏ qua {unmatched} số đo: {len(excluded)} trạm đã loại, "
+                            f"{len(no_salinity)} trạm không đo mặn")
+                if other and parsed.creates_stations:
+                    logger.warning(f"Trạm có số đo mặn nhưng không có sensor CRAWLER: {other[:10]}")
 
             inserted = 0
             for start in range(0, len(rows), CHUNK_SIZE):
