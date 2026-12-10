@@ -4,6 +4,9 @@ import { Navbar } from '../components/Navbar';
 import { BottomNav } from '../components/BottomNav';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { ZaloButton } from '../components/ZaloButton';
+import { Link } from 'react-router-dom';
+import { ChevronRight, FileText } from 'lucide-react';
+import { CropImage } from '../components/fields/CropImage';
 import { PushSettings } from '../components/PushSettings';
 import { StationWatchSettings } from '../components/StationWatchSettings';
 import { useAuth } from '../contexts/AuthContext';
@@ -255,6 +258,24 @@ export function AccountPage() {
           </div>
 
           <PushSettings />
+          <Link to="/fields" className="card p-5 flex items-center gap-3 hover:border-primary-300">
+            <CropImage code="lua" name="Lúa" className="h-10 w-10 shrink-0 rounded-md" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-gray-900">Ruộng của tôi</p>
+              <p className="text-sm text-gray-500">Hồ sơ ruộng, giai đoạn cây và ngưỡng mặn đang theo dõi</p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-gray-400" aria-hidden="true" />
+          </Link>
+          <Link to="/ban-tin" className="card p-5 flex items-center gap-3 hover:border-primary-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-50 text-primary">
+              <FileText className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-gray-900">Bản tin HTX</p>
+              <p className="text-sm text-gray-500">Tóm tắt 7 ngày cho các trạm đang theo dõi, xuất ảnh gửi Zalo và tạo link chỉ đọc</p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-gray-400" aria-hidden="true" />
+          </Link>
           <StationWatchSettings />
           <PasswordForm />
           {config?.passkeyEnabled && passkeySupported() && <Passkeys />}

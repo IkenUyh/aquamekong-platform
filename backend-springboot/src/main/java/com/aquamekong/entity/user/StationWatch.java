@@ -1,5 +1,6 @@
 package com.aquamekong.entity.user;
 
+import com.aquamekong.entity.field.FieldProfile;
 import com.aquamekong.entity.station.Station;
 import jakarta.persistence.*;
 import lombok.*;
@@ -29,8 +30,17 @@ public class StationWatch {
     @JoinColumn(name = "station_id", nullable = false)
     private Station station;
 
+    /** Hồ sơ ruộng đã tạo theo dõi này (ngưỡng theo cây và giai đoạn), null = người dùng đặt tay (V15) */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "field_profile_id")
+    private FieldProfile fieldProfile;
+
     @Column(nullable = false)
     private Double threshold;
+
+    /** Cận dưới (‰) cho mức cần khoảng mặn như nuôi tôm: báo cả khi độ mặn xuống dưới mức này, null = không có (V14) */
+    @Column(name = "min_threshold")
+    private Double minThreshold;
 
     /** Tên loại cây người dùng chọn (vd. "Lúa"), null = tự đặt ngưỡng */
     @Column(length = 30)
@@ -44,6 +54,10 @@ public class StationWatch {
     /** Ngày cuối dự báo từng báo có thể vượt ngưỡng: cảnh báo giữ tới hết ngày này (V13) */
     @Column(name = "risk_until")
     private LocalDate riskUntil;
+
+    /** Việc quan trọng của kế hoạch nước lần báo trước (ActionPlan.digest), chỉ với theo dõi của ruộng (V20) */
+    @Column(name = "plan_digest", columnDefinition = "TEXT")
+    private String planDigest;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;

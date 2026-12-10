@@ -3,10 +3,19 @@ Tạo/cập nhật trạm từ file dữ liệu, kèm device CRAWLER và 3 senso
 để số đo nạp vào gắn được với sensor (measurements.sensor_id là NOT NULL).
 """
 
+import csv
+from pathlib import Path
+
 import pandas as pd
 from sqlalchemy import text
 
 DEFAULT_RIVER = "Chưa phân loại"
+
+# Trạm RYNAN đã loại vì dữ liệu kém cho việc train (chỉ đo mực nước, ngừng gửi số liệu, khoảng trống dài).
+# Không tạo lại khi nạp file, và bị xoá như trạm demo. Lý do từng trạm ghi trong file CSV.
+EXCLUDED_STATIONS_FILE = Path(__file__).with_name("excluded_stations.csv")
+with EXCLUDED_STATIONS_FILE.open(encoding="utf-8") as f:
+    EXCLUDED_STATION_CODES = frozenset(row["code"] for row in csv.DictReader(f))
 
 # Trạm demo seed ở Flyway V2 (số đo giả), bị xoá khi nạp dữ liệu trạm thật
 DEMO_STATION_CODES = ("CT-001", "MT-001", "BT-001", "TV-001", "ST-001", "CM-001")
@@ -75,19 +84,33 @@ def _river_id(conn) -> int:
     return conn.execute(text("SELECT id FROM rivers WHERE name = :name"), {"name": DEFAULT_RIVER}).scalar_one()
 
 
-def upsert_stations(conn, stations: pd.DataFrame, create: bool = True) -> int:
+def upsert_stations(conn, stations: pd.DataFrame, create: bool = True, salinity_codes=None) -> int:
     """
     Trả về số trạm được tạo/cập nhật. Trạm thiếu toạ độ chỉ dùng được nếu đã có trong DB.
     create=False: chỉ cập nhật trạm đã có, bỏ qua trạm mới.
+    salinity_codes: nếu có, chỉ tạo trạm mới nằm trong đó (trạm có số đo mặn); trạm chỉ đo mực nước
+    không dùng được cho dự báo mặn. Trạm trong EXCLUDED_STATION_CODES không bao giờ được tạo/cập nhật.
     """
+    # Xoá trước khi nạp: trạm demo chỉ có số đo giả, trạm loại có dữ liệu kém (CASCADE số đo, rule, cảnh báo, dự báo)
+    conn.execute(text("DELETE FROM stations WHERE code = ANY(:codes)"),
+                 {"codes": list(DEMO_STATION_CODES) + sorted(EXCLUDED_STATION_CODES)})
+
     located = stations.dropna(subset=["latitude", "longitude"])
+    located = located[~located["station_code"].isin(EXCLUDED_STATION_CODES)]
     if located.empty:
         return 0
 
     codes = located["station_code"].tolist()
     existing = set(conn.execute(text("SELECT code FROM stations WHERE code = ANY(:codes)"), {"codes": codes}).scalars())
+    known = located["station_code"].isin(existing)
     if not create:
-        located = located[located["station_code"].isin(existing)]
+        keep = known
+    elif salinity_codes is not None:
+        keep = known | located["station_code"].isin(salinity_codes)
+    else:
+        keep = None
+    if keep is not None:
+        located = located[keep]
         if located.empty:
             return 0
         codes = located["station_code"].tolist()
@@ -112,6 +135,4 @@ def upsert_stations(conn, stations: pd.DataFrame, create: bool = True) -> int:
     new_codes = [c for c in codes if c not in existing]
     if new_codes:
         conn.execute(_DEFAULT_ALERT_RULES, {"codes": new_codes, "threshold": SALINITY_THRESHOLD})
-    # Trạm demo chỉ có số đo giả: xoá hẳn (CASCADE số đo, rule, cảnh báo, dự báo) để không lẫn vào thống kê
-    conn.execute(text("DELETE FROM stations WHERE code = ANY(:codes)"), {"codes": list(DEMO_STATION_CODES)})
     return len(located)

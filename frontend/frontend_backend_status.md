@@ -76,15 +76,37 @@ Tài liệu này liệt kê các tính năng trên Frontend, endpoint Backend t�
 ### 5b. Trạm theo dõi (Watches)
 - **Trang:** `/account`, mục "Trạm theo dõi" (`components/StationWatchSettings.tsx`, `api/watchApi.ts`)
 - **Trạng thái:** 🟢 Đã liên kết
-- **Endpoints:** `GET /api/v1/watches` 👤 (kèm số đo mới nhất và dự báo so với ngưỡng), `POST /api/v1/watches` `{stationId, threshold, crop}` 👤 (theo dõi, hoặc đổi ngưỡng nếu đã theo dõi; tối đa 20 trạm), `DELETE /api/v1/watches/{id}` 👤
-- Ngưỡng gợi ý theo loại cây (`utils/crops.ts`): sầu riêng 0,5‰, cây ăn trái 1‰, lúa 2‰, rau màu 2‰; người dùng sửa được.
+- **Endpoints:** `GET /api/v1/watches` 👤 (kèm số đo mới nhất và dự báo so với ngưỡng), `POST /api/v1/watches` `{stationId, threshold, minThreshold?, crop}` 👤 (theo dõi, hoặc đổi ngưỡng nếu đã theo dõi; tối đa 20 trạm, tính cả theo dõi của hồ sơ ruộng), `DELETE /api/v1/watches/{id}` 👤 (theo dõi của hồ sơ ruộng thì xoá ruộng)
+- Ngưỡng gợi ý lấy từ `GET /api/v1/crops` 🌐 (bảng `crops`, mỗi số có nguồn hiện dưới ô chọn): lúa theo từng giai đoạn, sầu riêng, bưởi, xoài, dừa, mía, rau màu, nước sinh hoạt, nuôi tôm sú/thẻ (khoảng mặn, có cận dưới `minThreshold`); người dùng sửa được.
+
+### 5c. Hồ sơ ruộng (Fields)
+- **Trang:** `/fields` "Ruộng của tôi" (`pages/FieldsPage.tsx`, `components/fields/`, `api/fieldApi.ts`); trang Tài khoản chỉ có đường dẫn sang
+- **Trạng thái:** 🟢 Đã liên kết
+- **Endpoints:** `GET/POST /api/v1/fields`, `PUT/DELETE /api/v1/fields/{id}` 🌐 (dùng chung toàn server, khách cũng thêm/sửa/xoá được; tối đa 1000 ruộng; ruộng do tài khoản khai mới có thông báo đẩy): trạm gần nhất (chọn bằng GPS trên máy, toạ độ không gửi lên), cây và giống kèm số ngày, ngày gieo, diện tích, ao trữ và dung tích ao; trả kèm giai đoạn cây hiện tại.
+- Lưu ruộng thì backend tự theo dõi trạm với ngưỡng của giai đoạn hiện tại; sau mỗi lượt dự báo, ngưỡng đổi theo khi cây sang giai đoạn mới.
 - Sau mỗi lượt dự báo (backend chạy lại dự báo khi có số đo mới), backend báo khi trạm đổi trạng thái: số đo mới nhất, dự báo hoặc mức có thể lên tới (mô hình rủi ro) của 7 ngày tới bắt đầu vượt ngưỡng, hoặc đã xuống dưới ngưỡng và hết nguy cơ. Đã báo có thể vượt ngày nào thì giữ cảnh báo tới hết ngày đó (`riskUntil`). Không báo lặp mỗi ngày.
 - Tài khoản đã theo dõi ít nhất một trạm thì chỉ nhận cảnh báo đo được (mục 5) của các trạm đó; chưa theo dõi trạm nào thì nhận mọi trạm. Quản trị/Vận hành luôn nhận mọi trạm.
+- **Mức mặn cây đã chịu:** `GET /api/v1/fields/{id}/exposure` 🌐 (204 khi không tính được: nuôi thuỷ sản, nước sinh hoạt, chưa gieo, không có trạm). Hiện ở thẻ ruộng (`FieldCard`) và ở panel trạm trên bản đồ (`RightPanel`, tối đa 3 ruộng của trạm đó), qua `components/fields/ExposureBlock.tsx` và `utils/exposure.ts`: số ngày vượt ngưỡng, mặn cao nhất, lần vượt gần nhất, mức mặn tích lũy và "Nếu tưới nước này, năng suất lúa có thể giảm khoảng X%".
+- **Kế hoạch nước 7 ngày tới:** `GET /api/v1/fields/{id}/water-plan` 🌐 (204 khi ruộng không có trạm hoặc giai đoạn cây không có ngưỡng). Hiện ở thẻ ruộng dưới khối mức mặn đã chịu (`components/fields/WaterPlanBlock.tsx`, lời và màu trong `utils/waterPlan.ts`): 8 ô ngày (lấy được nước sông / có thể mặn / mặn / chưa biết), hạn chót lấy nước vào ao, tỷ lệ pha nước ao – nước sông của ngày mặn nhất (coi nước ao là 0‰) và ao đủ cho mấy ngày mặn (chỉ cây trồng có Kc và đã nhập diện tích).
+- **Việc cần làm tuần này:** `GET /api/v1/fields/{id}/plan` 🌐 (204 như water-plan). Hiện ở thẻ ruộng trên khối kế hoạch nước (`components/fields/ActionPlanBlock.tsx`, `utils/actionPlan.ts`): câu trả lời "Tuần này lấy nước được không?" với chấm màu (đỏ: hôm nay mặn, vàng: sắp mặn, xanh: cả tuần lấy được, xám: chưa biết) và các việc có ngày (trữ đầy ao trước ngày..., pha 2/3 nước ao từ ... tới ..., không lấy nước sông, đo mặn tại cống, ao có thể cạn, lúa vào giai đoạn có ngưỡng chặt hơn), gom theo ngày. Ruộng của tài khoản đã đăng nhập: backend báo đẩy khi việc quan trọng của kế hoạch đổi ("Kế hoạch nước đổi: Ruộng A"), không báo chỉ vì cửa sổ 7 ngày trượt.
+- **Chế độ Nông dân:** `GET /api/v1/plan/quick?stationId=&cropCode=&plantedOn=&varietyDays=` 🌐 (204 khi không lập được; 400 khi lúa thiếu ngày gieo/số ngày giống). Trang `/nong-dan` (`pages/FarmerPage.tsx`, công khai, bố cục riêng chữ lớn, không bản đồ/biểu đồ): chọn trạm gần tôi (GPS trên máy) hoặc trong danh sách, chọn cây bằng ô ảnh, lúa thì thêm ngày gieo + số ngày giống; tài khoản có ruộng tự khai chọn được "Dùng ruộng đã khai" (dùng `/fields/{id}/plan`). Kế hoạch tra nhanh không tạo ruộng (không ao, không diện tích). Thẻ trả lời lớn (Lấy nước được / Cẩn thận / Không lấy nước sông / Chưa có số mới, có chữ và biểu tượng), việc cần làm theo ngày, 8 ô ngày, nút "Đọc to" (giọng tiếng Việt của máy, Web Speech API). Bật/tắt ở thanh trên ("Chế độ Nông dân") hoặc mục "Thêm" trên điện thoại; khi bật, `/` chuyển tới `/nong-dan` và ẩn Báo cáo, Phát lại, Quản trị.
+- **Lịch xuống giống né mặn:** `GET /api/v1/sowing-calendar?stationId=&cropCode=&varietyDays=` 🌐 và `GET /api/v1/fields/{id}/sowing-calendar` 🌐 (204 khi cây không chia giai đoạn; chỉ lúa có). Thử từng ngày gieo 01/09 → 28/02 (cách 5 ngày) trên từng mùa khô đã qua của trạm: mấy năm giai đoạn làm đòng – trổ gặp mặn trên ngưỡng, năng suất có thể giảm bao nhiêu (FAO 29), khoảng nên gieo và nên tránh; dưới 3 mùa khô đủ số đo thì không gợi ý. Hiện ở form khai ruộng (dải màu cạnh ô ngày gieo, bấm ô để chọn ngày; ruộng mới thì xem ở bước chọn trạm) và ở thẻ ruộng khi chưa gieo hoặc đã quá số ngày của giống (`components/fields/SowingCalendarBlock.tsx`, `utils/sowingCalendar.ts`). `GET /api/v1/stations/{id}/salinity-climatology` 🌐 (đọc trạm công khai): trung vị và P90 độ mặn cao nhất trong ngày theo tuần, biểu đồ "Mùa mặn thường gặp" ở panel trạm trên bản đồ (không hiện trong chế độ Nông dân).
+- **Thiệt hại ước tính ra tiền:** cùng endpoint, trường `damage`: diện tích × % giảm × năng suất bình thường × giá bán, mỗi 1% năng suất đáng bao nhiêu, giá trị cả vụ. Năng suất và giá mặc định từ `GET /api/v1/crops` (`economics`, có nguồn, giá có ngày lấy; hiện chỉ lúa có), người dùng sửa ở form ruộng (`yieldTHa`, `priceVndKg` trong `POST/PUT /fields`). Giao diện luôn ghi là số ước tính.
+- **Khuyến nghị phân bón khi nhiễm mặn:** `GET /api/v1/fertilizers` 🌐 (10 phân bón theo hoạt chất kèm hàm lượng, clo, chỉ số muối, giá tham khảo), `GET /api/v1/fields/{id}/fertilizer-plan` 🌐 (204 khi không phải cây trồng), `POST/PUT/DELETE /api/v1/fields/{id}/fertilizer-schedules`, `PUT/DELETE /api/v1/fields/{id}/fertilizer-prices/{code}` 🌐. Khối `FertilizerBlock` nằm dưới `WaterPlanBlock` trên thẻ ruộng: người dùng tự nhập lịch bón của ruộng, app hoãn bón khi gặp ngày mặn sang sau ngày rửa mặn, đổi KCl sang K₂SO₄ giữ nguyên K₂O theo diện tích, chia nhỏ liều đạm, gợi ý bổ sung thạch cao/hữu cơ/humic theo mức mặn tích luỹ và tính chênh lệch chi phí (giá phân sửa được theo từng ruộng). Việc bón phân tự hiện trong `ActionPlanBlock`, khuyến nghị theo ruộng và báo đẩy khi ngày hoãn đổi (`station_watches.plan_digest`). Chế độ Nông dân tra nhanh không có lịch bón nên không sinh việc bón phân. Giao diện luôn ghi rõ đây là gợi ý theo mặn nước sông, không thay cho phân tích đất.
+
+### 5d. Bản tin HTX
+- **Trang:** `/ban-tin` 👤 (`pages/BulletinPage.tsx`, link ở Tài khoản và menu điều hướng) và `/ban-tin/:token` 🌐 (`pages/PublicBulletinPage.tsx`, chỉ đọc, không cần đăng nhập kể cả khi tắt `PUBLIC_READ_ENABLED`).
+- **Trạng thái:** 🟢 Đã liên kết (`api/bulletinApi.ts`, `hooks/useBulletin.ts`, `components/bulletin/BulletinView.tsx`, `utils/bulletinImage.ts`, `utils/bulletinShare.ts`).
+- **Endpoints:**
+  - `GET /api/v1/bulletin?showFieldNames=` 👤: tổng hợp 7 ngày từ `station_watches` của tài khoản (cả theo dõi đặt tay và theo dõi từ ruộng), gom theo trạm và mỗi cây một dòng, đọc phần bón phân từ các việc có `source = "FERTILIZER"`.
+  - `GET /api/v1/bulletin/share`, `POST /api/v1/bulletin/share`, `PATCH /api/v1/bulletin/share`, `DELETE /api/v1/bulletin/share` 👤: tạo, cập nhật tuỳ chọn hiện tên ruộng và thu hồi link chia sẻ (chỉ lưu bản băm SHA-256 trong `bulletin_shares`, mỗi tài khoản tối đa 1 link bật).
+  - `GET /api/v1/bulletin/public/{token}` 🌐: tính lại bản tin lúc mở từ các theo dõi hiện tại và ghi giờ cập nhật (`Cache-Control: no-store`), trả 410 nếu link đã thu hồi, không lộ tên đăng nhập, email hay vị trí ruộng.
+- **Xuất ảnh gửi Zalo:** vẽ ảnh PNG dọc bằng Canvas 2D API kèm tên trạm, ngày lập, lời nhắc `Disclaimer` và link chia sẻ. Trình duyệt hỗ trợ Web Share API chia sẻ file sẽ chia sẻ thẳng, trình duyệt thường tải ảnh về, app Android (Capacitor) hiện dòng nhắc mở trình duyệt web. Giao diện dùng chữ từ 18px, nút cao tối thiểu 48px, không biểu đồ hay bản đồ. Zalo ZNS để sau.
 
 ### 6. Khuyến nghị (Recommendations)
 - **Trang:** `/` (Tổng quan), panel trên bản đồ
 - **Trạng thái:** 🟢 Đã liên kết
-- **Endpoint:** `GET /api/v1/recommendations` 🌐: trạm đang vượt 4‰ (hạn chế lấy nước), trạm chưa vượt nhưng dự báo hoặc mức có thể lên tới vượt 4‰ trong 7 ngày (trữ nước ngọt trước ngày đó), chỉ dùng số đo không cũ hơn 3 ngày.
+- **Endpoint:** `GET /api/v1/recommendations` 🌐: trạm đang vượt 4‰ (hạn chế lấy nước), trạm chưa vượt nhưng dự báo hoặc mức có thể lên tới vượt 4‰ trong 7 ngày (trữ nước ngọt trước ngày đó), chỉ dùng số đo không cũ hơn 3 ngày. Đã đăng nhập và có ruộng tự khai: thay bằng việc cần làm của từng ruộng ("Ruộng A (lúa): Trữ đầy ao trước hết ngày 16/11"), có thêm `fieldId`, `fieldName`, `from`, `until`; tiêu đề đổi thành "Việc cần làm cho ruộng của bạn". Query key `['recommendations', username]` (`hooks/useRecommendations`).
 
 ### 7. Báo cáo & Thống kê (Reports)
 - **Trang:** `/reports` (chọn kỳ 7/30/90 ngày), thẻ "Thông số tổng hợp (24 giờ qua)" trên bản đồ
@@ -104,6 +126,19 @@ Tài liệu này liệt kê các tính năng trên Frontend, endpoint Backend t�
 - **Rule cảnh báo:** `GET/POST/DELETE /api/v1/alerts/rules` (POST có `id` là sửa). Backend validate trạm, chỉ số, toán tử và ngưỡng. Hệ thống **chỉ sinh cảnh báo khi có rule đang bật**.
 - **Trạm:** `POST/PUT /api/v1/stations` 🛠️; `DELETE` 🔑, thao tác này xoá dây chuyền số đo và cảnh báo của trạm. Muốn tạm dừng trạm thì dùng trạng thái "Ngừng hoạt động".
 - **Người dùng:** `GET/POST /api/v1/users`, `PUT /users/{id}/status`, `POST/DELETE /users/{id}/roles` 🔑. ADMIN không thể tự khoá hoặc tự gỡ quyền của mình, và hệ thống không cho gỡ ADMIN cuối cùng.
+- **API đối tác:** Tab "API đối tác" trong `/admin` (chỉ 🔑) gọi `/api/v1/admin/partner-keys/**` để cấp khoá `amk_` (chỉ hiện một lần), thu hồi khoá, chỉnh gói và hạn mức, xem lượt dùng 14 ngày và quản lý webhook HMAC-SHA256.
+
+---
+
+### 9. API cho doanh nghiệp và dự án (Partner API)
+- **Trang hướng dẫn:** `/developers` 🌐 (`pages/DevelopersPage.tsx`, đọc cấu hình công khai `GET /api/v1/developers/config`), có ví dụ `curl` theo trạm, hướng dẫn xác thực chữ ký webhook HMAC-SHA256 và liên kết tới Swagger UI nhóm Partner (`/swagger-ui/index.html?urls.primaryName=Partner%20API%20(v1)`).
+- **Endpoints đối tác** (`/api/partner/v1/**`, chỉ `GET`, xác thực qua `X-API-Key` với role riêng `ROLE_PARTNER`):
+  - `GET /api/partner/v1/stations` (kèm độ mặn trung bình ngày mới nhất)
+  - `GET /api/partner/v1/forecasts/station/{stationId}` và `/forecasts/station/{stationId}/range`
+  - `GET /api/partner/v1/measurements/station/{stationId}/daily` (trung bình theo ngày, luôn mở)
+  - `GET /api/partner/v1/measurements/station/{stationId}/raw` (mặc định trả 403 cho tới khi bật cờ `PARTNER_RAW_MEASUREMENTS_ENABLED=true` sau văn bản đồng ý của RYNAN)
+  - `GET /api/partner/v1/exports/measurements.csv` và `/exports/forecasts.csv` (dấu phẩy, UTF-8 có BOM, giới hạn tối đa 90 ngày)
+- Giới hạn lượt gọi theo phút trong bộ nhớ và hạn mức ngày ghi gộp định kỳ về `partner_api_usage_daily`, vượt hạn mức trả HTTP 429 kèm `Retry-After`. Webhook kiểm tra HTTPS và chặn IP nội bộ sau khi phân giải DNS.
 
 ---
 

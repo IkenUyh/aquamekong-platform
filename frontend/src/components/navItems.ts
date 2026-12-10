@@ -1,5 +1,5 @@
 import {
-  Bell, History, LayoutDashboard, Map as MapIcon, RadioTower, Settings, TrendingUp, FileBarChart, type LucideIcon,
+  Bell, Code2, FileBarChart, FileText, History, LayoutDashboard, Map as MapIcon, RadioTower, Settings, Sprout, TrendingUp, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -11,18 +11,31 @@ export interface NavItem {
   roles?: string[];
   /** Có tab riêng ở thanh dưới trên điện thoại, còn lại nằm trong "Thêm" */
   primary?: boolean;
+  /** Trang cho cán bộ / người xem số liệu sâu: ẩn khi bật chế độ Nông dân */
+  expert?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Tổng quan',      short: 'Tổng quan', path: '/',         icon: LayoutDashboard, primary: true },
+  // Dữ liệu ruộng dùng chung, không cần đăng nhập
+  { label: 'Ruộng của tôi',  short: 'Ruộng',     path: '/fields',   icon: Sprout,          primary: true },
   { label: 'Bản đồ độ mặn',  short: 'Bản đồ',    path: '/map',      icon: MapIcon,         primary: true },
   { label: 'Trạm quan trắc', short: 'Trạm',      path: '/stations', icon: RadioTower },
   { label: 'Dự báo',         short: 'Dự báo',    path: '/forecast', icon: TrendingUp,      primary: true },
   { label: 'Cảnh báo',       short: 'Cảnh báo',  path: '/alerts',   icon: Bell,            primary: true },
-  { label: 'Báo cáo',        short: 'Báo cáo',   path: '/reports',  icon: FileBarChart },
-  { label: 'Phát lại',       short: 'Phát lại',  path: '/replay',   icon: History },
-  { label: 'Quản trị',       short: 'Quản trị',  path: '/admin',    icon: Settings, roles: ['ROLE_OPERATOR', 'ROLE_ADMIN'] },
+  { label: 'Báo cáo',        short: 'Báo cáo',   path: '/reports',  icon: FileBarChart,    expert: true },
+  { label: 'Phát lại',       short: 'Phát lại',  path: '/replay',   icon: History,         expert: true },
+  { label: 'Nhà phát triển', short: 'API',       path: '/developers', icon: Code2,         expert: true },
+  { label: 'Bản tin HTX',    short: 'Bản tin',   path: '/ban-tin',  icon: FileText, roles: ['ROLE_USER', 'ROLE_OPERATOR', 'ROLE_ADMIN'] },
+  { label: 'Quản trị',       short: 'Quản trị',  path: '/admin',    icon: Settings, roles: ['ROLE_OPERATOR', 'ROLE_ADMIN'], expert: true },
 ];
+
+/** Trang hiện trên thanh điều hướng: đủ vai trò, và bỏ trang chuyên sâu khi bật chế độ Nông dân */
+export function visibleNavItems(
+  items: NavItem[], hasRole: (...roles: string[]) => boolean, farmerMode: boolean,
+): NavItem[] {
+  return items.filter((item) => (!item.roles || hasRole(...item.roles)) && !(farmerMode && item.expert));
+}
 
 /** 2 chữ cái đầu của tên, dùng làm avatar */
 export const initials = (name: string) =>

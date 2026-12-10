@@ -1,6 +1,8 @@
 # Data
 Data/
 *.csv
+# Danh sách trạm loại (mã, tên, lý do; không có số đo)
+!ml-service/app/ingest/excluded_stations.csv
 
 # Model Weights
 *.pth
@@ -17,6 +19,7 @@ ml-service/trained_models/
 !.claude/agents/*.md
 !.claude/rules/*.md
 !frontend/frontend_backend_status.md
+!docs/fertilizer-rules.md
 *.txt
 !requirements.txt
 !requirements-dev.txt

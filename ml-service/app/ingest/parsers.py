@@ -133,8 +133,8 @@ def parse_rynan_raw(df: pd.DataFrame) -> ParsedFile:
     }, columns=MEASUREMENT_COLUMNS)
     measurements = measurements.drop_duplicates(subset=["station_code", "metric_type", "recorded_at"], keep="last")
     # Không gộp vào kho feature ST-GNN: file này thiếu mưa, lưu lượng thượng nguồn, thủy triều...
-    # RYNAN có hơn 100 trạm; hệ thống chỉ theo dõi các trạm của bộ dữ liệu gốc (file features)
-    return ParsedFile("rynan_raw", stations, measurements.reset_index(drop=True), creates_stations=False)
+    # Tạo cả trạm RYNAN chưa có trong DB (hơn 100 trạm), không chỉ 40 trạm của bộ dữ liệu gốc
+    return ParsedFile("rynan_raw", stations, measurements.reset_index(drop=True))
 
 
 FORMATS = [

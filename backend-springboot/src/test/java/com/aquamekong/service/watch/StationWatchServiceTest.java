@@ -2,6 +2,8 @@ package com.aquamekong.service.watch;
 
 import com.aquamekong.dto.watch.WatchDtos.Outlook;
 import com.aquamekong.dto.watch.WatchDtos.WatchRequest;
+import com.aquamekong.entity.crop.Crop;
+import com.aquamekong.entity.field.FieldProfile;
 import com.aquamekong.entity.forecast.SalinityForecast;
 import com.aquamekong.entity.station.Station;
 import com.aquamekong.entity.telemetry.Measurement;
@@ -125,6 +127,55 @@ class StationWatchServiceTest {
     }
 
     @Test
+    void readingBelowTheMinimumIsOutOfRange() {
+        Outlook outlook = StationWatchService.outlook(new StationSnapshot(reading(4.0, 8), List.of(forecast(10, 8.0))),
+                35.0, 5.0, null, NOW);
+
+        assertThat(outlook.exceeding()).isTrue();
+        assertThat(outlook.firstBelowDate()).isNull();
+        assertThat(outlook.firstExceedDate()).isNull();
+    }
+
+    @Test
+    void forecastBelowTheMinimumGivesTheFirstDayAndTheLowest() {
+        StationSnapshot snapshot = new StationSnapshot(reading(8.0, 8),
+                List.of(forecast(10, 6.0), forecast(11, 4.5), forecast(12, 3.2)));
+
+        Outlook outlook = StationWatchService.outlook(snapshot, 35.0, 5.0, null, NOW);
+
+        assertThat(outlook.exceeding()).isTrue();
+        assertThat(outlook.firstBelowDate()).isEqualTo(LocalDate.of(2026, 10, 11));
+        assertThat(outlook.forecastMin()).isEqualTo(3.2);
+    }
+
+    @Test
+    void insideTheRangeIsNotExceeding() {
+        StationSnapshot snapshot = new StationSnapshot(reading(8.0, 8), List.of(forecast(10, 6.0), forecast(12, 20.0)));
+
+        assertThat(StationWatchService.outlook(snapshot, 35.0, 5.0, null, NOW).exceeding()).isFalse();
+        // Không có cận dưới thì mặn thấp không bao giờ là vượt ngưỡng
+        assertThat(StationWatchService.outlook(new StationSnapshot(reading(0.1, 8), List.of()), 2.0, null, NOW)
+                .exceeding()).isFalse();
+    }
+
+    @Test
+    void minimumMustBeBelowTheThreshold() {
+        assertThatThrownBy(() -> service.save("alice", new WatchRequest(3L, 5.0, "Nuôi tôm sú", 5.0)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(watchRepository, never()).save(any());
+    }
+
+    @Test
+    void savingStoresTheMinimum() {
+        when(watchRepository.findByUserIdAndStationIdAndFieldProfileIsNull(1L, 3L)).thenReturn(Optional.empty());
+
+        var dto = service.save("alice", new WatchRequest(3L, 35.0, "Nuôi tôm sú", 5.0));
+
+        assertThat(dto.minThreshold()).isEqualTo(5.0);
+        verify(watchRepository).save(argThat(w -> w.getMinThreshold() == 5.0));
+    }
+
+    @Test
     void latestReadingAboveThresholdCountsEvenWithoutForecast() {
         Outlook outlook = StationWatchService.outlook(new StationSnapshot(reading(2.5, 8), List.of()), 2.0, null, NOW);
 
@@ -158,7 +209,7 @@ class StationWatchServiceTest {
 
     @Test
     void savingRemembersTheCurrentStateSoTheJobOnlyReportsChanges() {
-        when(watchRepository.findByUserIdAndStationId(1L, 3L)).thenReturn(Optional.empty());
+        when(watchRepository.findByUserIdAndStationIdAndFieldProfileIsNull(1L, 3L)).thenReturn(Optional.empty());
         when(measurementRepository.findLatestByStationIdAndMetricType(3L, "salinity"))
                 .thenReturn(Measurement.builder().value(5.0).recordedAt(OffsetDateTime.now()).build());
 
@@ -172,7 +223,7 @@ class StationWatchServiceTest {
     @Test
     void savingAnExistingWatchUpdatesTheThreshold() {
         StationWatch existing = StationWatch.builder().id(7L).user(alice).station(station).threshold(4.0).crop("Lúa").build();
-        when(watchRepository.findByUserIdAndStationId(1L, 3L)).thenReturn(Optional.of(existing));
+        when(watchRepository.findByUserIdAndStationIdAndFieldProfileIsNull(1L, 3L)).thenReturn(Optional.of(existing));
 
         var dto = service.save("alice", new WatchRequest(3L, 0.5, ""));
 
@@ -184,7 +235,7 @@ class StationWatchServiceTest {
 
     @Test
     void watchCountIsLimited() {
-        when(watchRepository.findByUserIdAndStationId(1L, 3L)).thenReturn(Optional.empty());
+        when(watchRepository.findByUserIdAndStationIdAndFieldProfileIsNull(1L, 3L)).thenReturn(Optional.empty());
         when(watchRepository.countByUserId(1L)).thenReturn((long) StationWatchService.MAX_WATCHES_PER_USER);
 
         assertThatThrownBy(() -> service.save("alice", new WatchRequest(3L, 2.0, null)))
@@ -205,5 +256,56 @@ class StationWatchServiceTest {
         service.delete("alice", 7L);
 
         verify(watchRepository, never()).delete(any());
+    }
+
+    private FieldProfile field() {
+        return FieldProfile.builder().id(9L).user(alice).name("Ruộng sau nhà").station(station)
+                .crop(Crop.builder().name("Lúa").build()).build();
+    }
+
+    @Test
+    void fieldWatchCanOnlyBeRemovedThroughTheField() {
+        when(watchRepository.findById(7L)).thenReturn(Optional.of(
+                StationWatch.builder().id(7L).user(alice).station(station).fieldProfile(field()).build()));
+
+        assertThatThrownBy(() -> service.delete("alice", 7L))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Ruộng sau nhà");
+        verify(watchRepository, never()).delete(any());
+    }
+
+    @Test
+    void syncingANewFieldCreatesItsWatchWithTheCurrentState() {
+        when(watchRepository.findByFieldProfileId(9L)).thenReturn(Optional.empty());
+        when(measurementRepository.findLatestByStationIdAndMetricType(3L, "salinity"))
+                .thenReturn(Measurement.builder().value(5.0).recordedAt(OffsetDateTime.now()).build());
+
+        StationWatch watch = service.syncFieldWatch(field(), 4.0, null);
+
+        assertThat(watch.getFieldProfile().getId()).isEqualTo(9L);
+        assertThat(watch.getThreshold()).isEqualTo(4.0);
+        assertThat(watch.getCrop()).isEqualTo("Lúa");
+        assertThat(watch.isForecastExceeding()).isTrue();
+    }
+
+    @Test
+    void syncingWithTheSameThresholdKeepsTheReportedState() {
+        StationWatch existing = StationWatch.builder().id(7L).user(alice).station(station).fieldProfile(field())
+                .threshold(4.0).forecastExceeding(true).build();
+        when(watchRepository.findByFieldProfileId(9L)).thenReturn(Optional.of(existing));
+
+        service.syncFieldWatch(field(), 4.0, null);
+
+        // Không tính lại: job vẫn so với trạng thái đã báo
+        assertThat(existing.isForecastExceeding()).isTrue();
+        verify(measurementRepository, never()).findLatestByStationIdAndMetricType(any(), any());
+    }
+
+    @Test
+    void fieldWithoutStationOrThresholdStopsWatching() {
+        StationWatch existing = StationWatch.builder().id(7L).fieldProfile(field()).build();
+        when(watchRepository.findByFieldProfileId(9L)).thenReturn(Optional.of(existing));
+
+        assertThat(service.syncFieldWatch(field(), null, null)).isNull();
+        verify(watchRepository).delete(existing);
     }
 }
