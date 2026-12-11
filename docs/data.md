@@ -10,7 +10,7 @@ Toàn bộ số đo đến từ **app RYNAN MEKONG**, hệ thống trạm quan t
 
 | File | Nội dung | Dùng cho |
 |---|---|---|
-| `rynan_YYYY-MM-DD.csv` | Mỗi dòng là một số đo: `station_code, recorded_at, metric, value`. Mỗi trạm, mỗi ngày có độ mặn cao nhất (‰) và mực nước cao nhất (cm; DB lưu theo m). | Bảng `measurements`: biểu đồ, cảnh báo, dự báo, mô hình rủi ro. ST-GNN daily |
+| `rynan_YYYY-MM-DD.csv` | Mỗi dòng là một số đo: `station_code, recorded_at, metric, value`. Mỗi trạm, mỗi ngày có độ mặn cao nhất (‰) và mực nước cao nhất (cm; DB lưu theo m). | Bảng `measurements`: biểu đồ, cảnh báo, dự báo, mô hình rủi ro, ST-GNN daily |
 | `AquaMekong_CLEAN_FEATURES_FINAL.csv` | Bộ dữ liệu nhóm AI đã làm sạch, mỗi dòng là một trạm một ngày, có thêm mưa, lưu lượng thượng nguồn, thủy triều. | Kho feature của mô hình ST-GNN cũ (`data/features/`) và dữ liệu ban đầu khi cài máy mới (`SEED_DATA_URL`) |
 
 File `rynan_*` không có mưa, lưu lượng và thủy triều nên không vào kho feature ST-GNN.
