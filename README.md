@@ -168,6 +168,8 @@ Giữ nguyên cặp khoá về sau: đổi khoá thì mọi thiết bị phải 
 
 ## Nạp dữ liệu RYNAN
 
+Nguồn dữ liệu, cách lấy, quy tắc chọn trạm và độ phủ từng trạm: [`docs/data.md`](docs/data.md).
+
 Tool nạp file CSV/Excel vào DB. Nó tự tạo trạm (mã, tên, toạ độ), device và sensor cho từng trạm, tạo rule cảnh báo độ mặn > 4‰ cho trạm mới, và xoá 6 trạm demo (chỉ có số đo giả). Nạp lại cùng một file không tạo bản ghi trùng.
 
 **Dữ liệu lịch sử** (`AquaMekong_CLEAN_FEATURES_FINAL.csv`, 1 dòng/trạm/ngày):
