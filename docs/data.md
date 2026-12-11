@@ -1,51 +1,51 @@
 # Dữ liệu quan trắc
 
-Tài liệu này tóm tắt dữ liệu AquaMekong đang dùng: lấy từ đâu. lấy thế nào. chọn trạm theo quy tắc nào. và mỗi trạm có số liệu từ khi nào. Cách chạy lệnh nạp xem mục *Nạp dữ liệu RYNAN* trong [README](../README.md).
+Tài liệu này tóm tắt dữ liệu AquaMekong đang dùng: lấy từ đâu, lấy thế nào, chọn trạm theo quy tắc nào, và mỗi trạm có số liệu từ khi nào. Cách chạy lệnh nạp xem mục *Nạp dữ liệu RYNAN* trong [README](../README.md).
 
-Số liệu thô (file CSV) không nằm trong git vì repo public mà dữ liệu chưa được phép công khai. File nằm trong folder Google Drive của nhóm. ai cần thì hỏi nhóm để được cấp quyền.
+Số liệu thô (file CSV) không nằm trong git vì repo public mà dữ liệu chưa được phép công khai. File nằm trong folder Google Drive của nhóm, ai cần thì hỏi nhóm để được cấp quyền.
 
 ## Nguồn
 
-Toàn bộ số đo đến từ **app RYNAN MEKONG**. hệ thống trạm quan trắc mặn tự động của RYNAN ở ĐBSCL. Có 2 loại file:
+Toàn bộ số đo đến từ **app RYNAN MEKONG**, hệ thống trạm quan trắc mặn tự động của RYNAN ở ĐBSCL. Có 2 loại file:
 
 | File | Nội dung | Dùng cho |
 |---|---|---|
-| `rynan_YYYY-MM-DD.csv` | Mỗi dòng là một số đo: `station_code. recorded_at. metric. value`. Mỗi trạm. mỗi ngày có độ mặn cao nhất (‰) và mực nước cao nhất (cm; DB lưu theo m). | Bảng `measurements`: biểu đồ. cảnh báo. dự báo. mô hình rủi ro. ST-GNN daily |
-| `AquaMekong_CLEAN_FEATURES_FINAL.csv` | Bộ dữ liệu nhóm AI đã làm sạch. mỗi dòng là một trạm một ngày. có thêm mưa. lưu lượng thượng nguồn. thủy triều. | Kho feature của mô hình ST-GNN cũ (`data/features/`) và dữ liệu ban đầu khi cài máy mới (`SEED_DATA_URL`) |
+| `rynan_YYYY-MM-DD.csv` | Mỗi dòng là một số đo: `station_code, recorded_at, metric, value`. Mỗi trạm, mỗi ngày có độ mặn cao nhất (‰) và mực nước cao nhất (cm; DB lưu theo m). | Bảng `measurements`: biểu đồ, cảnh báo, dự báo, mô hình rủi ro. ST-GNN daily |
+| `AquaMekong_CLEAN_FEATURES_FINAL.csv` | Bộ dữ liệu nhóm AI đã làm sạch, mỗi dòng là một trạm một ngày, có thêm mưa, lưu lượng thượng nguồn, thủy triều. | Kho feature của mô hình ST-GNN cũ (`data/features/`) và dữ liệu ban đầu khi cài máy mới (`SEED_DATA_URL`) |
 
-File `rynan_*` không có mưa. lưu lượng và thủy triều nên không vào kho feature ST-GNN.
+File `rynan_*` không có mưa, lưu lượng và thủy triều nên không vào kho feature ST-GNN.
 
 ## Cách lấy hằng ngày
 
 1. Workflow GitHub `.github/workflows/rynan-daily.yml` chạy `ml-service/scripts/rynan_fetch.py` lúc 05:41 và chạy lại lúc 10:41 (giờ VN). GitHub có thể chạy trễ lịch vài giờ.
-2. Script đăng nhập bằng tài khoản app RYNAN. giống app (`/api/LoginCustomer`). rồi đọc biểu đồ tab "Tháng" của từng trạm (`GetChartAverageOfMonth`. `GetListDataChartAWDByMonth`). Mỗi trạm mỗi tháng là một lần gọi API. Lấy **giá trị cao nhất trong ngày**: `MaxSalinity` và `MaxWaterLevel`. khớp với `salinity_max` / `water_level_max` của file features. API theo giờ chỉ cho tài khoản thường lấy 14 ngày gần nhất. nên không dùng.
-3. Script ghi số đo của hôm qua ra `rynan_YYYY-MM-DD.csv` rồi tải lên folder Google Drive của nhóm. Nếu repo có secret `DEPLOY_SSH_KEY`. workflow chép luôn file vào `data/inbox/` trên server EC2 qua SSH.
-4. ml-service cứ 20 phút tải file mới từ Drive về `data/inbox/`. mỗi lượt tối đa 200 file. nghỉ 2 giây giữa hai file. dừng ngay khi Google trả 403. Cứ 15 phút ml-service nạp các file trong inbox vào DB. Nạp lại một file không tạo số đo trùng (`ON CONFLICT DO NOTHING`).
-5. Backend thấy số đo mới thì chạy lại dự báo (kiểm tra mỗi 30 phút. 06:00–22:30) và báo cho người theo dõi trạm. Số đo cũ hơn 3 ngày không tạo cảnh báo. nên nạp dữ liệu lịch sử không gửi thông báo hàng loạt.
+2. Script đăng nhập bằng tài khoản app RYNAN, giống app (`/api/LoginCustomer`), rồi đọc biểu đồ tab "Tháng" của từng trạm (`GetChartAverageOfMonth`, `GetListDataChartAWDByMonth`). Mỗi trạm mỗi tháng là một lần gọi API. Lấy **giá trị cao nhất trong ngày**: `MaxSalinity` và `MaxWaterLevel`, khớp với `salinity_max` / `water_level_max` của file features. API theo giờ chỉ cho tài khoản thường lấy 14 ngày gần nhất, nên không dùng.
+3. Script ghi số đo của hôm qua ra `rynan_YYYY-MM-DD.csv` rồi tải lên folder Google Drive của nhóm. Nếu repo có secret `DEPLOY_SSH_KEY`, workflow chép luôn file vào `data/inbox/` trên server EC2 qua SSH.
+4. ml-service cứ 20 phút tải file mới từ Drive về `data/inbox/`, mỗi lượt tối đa 200 file, nghỉ 2 giây giữa hai file, dừng ngay khi Google trả 403. Cứ 15 phút ml-service nạp các file trong inbox vào DB. Nạp lại một file không tạo số đo trùng (`ON CONFLICT DO NOTHING`).
+5. Backend thấy số đo mới thì chạy lại dự báo (kiểm tra mỗi 30 phút, 06:00–22:30) và báo cho người theo dõi trạm. Số đo cũ hơn 3 ngày không tạo cảnh báo, nên nạp dữ liệu lịch sử không gửi thông báo hàng loạt.
 
-**Lấy bù nhiều ngày:** GitHub → Actions → *RYNAN daily fetch* → *Run workflow*. điền `from_date` và `to_date`. Một lượt 12 tháng mất khoảng 90 phút (giới hạn 120 phút). nên mỗi lần chỉ chạy tối đa 12 tháng. Phải đợi lượt trước xong mới chạy lượt sau. vì workflow chỉ giữ một lượt chờ. Toàn bộ lịch sử từ **31/08/2021** đã được lấy bù theo cách này vào 12/2026; RYNAN không có số liệu sớm hơn.
+**Lấy bù nhiều ngày:** GitHub → Actions → *RYNAN daily fetch* → *Run workflow*, điền `from_date` và `to_date`. Một lượt 12 tháng mất khoảng 90 phút (giới hạn 120 phút), nên mỗi lần chỉ chạy tối đa 12 tháng. Phải đợi lượt trước xong mới chạy lượt sau, vì workflow chỉ giữ một lượt chờ. Toàn bộ lịch sử từ **31/08/2021** đã được lấy bù theo cách này vào 12/2026; RYNAN không có số liệu sớm hơn.
 
 ## Quy tắc chọn trạm
 
-Khi nạp file `rynan_*`. ml-service tự tạo trạm RYNAN chưa có trong DB. kèm toạ độ. tỉnh (theo ranh giới tỉnh) và rule cảnh báo độ mặn > 4‰. Riêng các trạm sau thì không tạo:
+Khi nạp file `rynan_*`, ml-service tự tạo trạm RYNAN chưa có trong DB, kèm toạ độ, tỉnh (theo ranh giới tỉnh) và rule cảnh báo độ mặn > 4‰. Riêng các trạm sau thì không tạo:
 
 - **Trạm không đo mặn** (chỉ đo mực nước). Mô hình dự báo mặn không học được gì từ các trạm này.
-- **Trạm có dữ liệu kém cho việc train mô hình**. liệt kê trong [`ml-service/app/ingest/excluded_stations.csv`](../ml-service/app/ingest/excluded_stations.csv) kèm lý do từng trạm. Tiêu chí loại:
-  - ngừng gửi số liệu. hoặc ngừng đo mặn nhưng vẫn gửi mực nước;
+- **Trạm có dữ liệu kém cho việc train mô hình**, liệt kê trong [`ml-service/app/ingest/excluded_stations.csv`](../ml-service/app/ingest/excluded_stations.csv) kèm lý do từng trạm. Tiêu chí loại:
+  - ngừng gửi số liệu, hoặc ngừng đo mặn nhưng vẫn gửi mực nước;
   - có khoảng trống liền nhau **trên 30 ngày** không có số đo mặn;
-  - độ phủ **dưới 80%**. tính trên các ngày có file RYNAN.
+  - độ phủ **dưới 80%**, tính trên các ngày có file RYNAN.
 
-Trạm trong danh sách loại không được tạo lại. và nếu đang có trong DB thì bị xoá (kèm số đo. cảnh báo. dự báo) ở lần nạp kế tiếp. Muốn dùng lại một trạm thì xoá dòng của nó trong file.
+Trạm trong danh sách loại không được tạo lại, và nếu đang có trong DB thì bị xoá (kèm số đo, cảnh báo, dự báo) ở lần nạp kế tiếp. Muốn dùng lại một trạm thì xoá dòng của nó trong file.
 
-Danh sách hiện có 45 trạm: 38 trạm chỉ đo mực nước và 7 trạm dữ liệu kém (Hỏa Tiến. Kênh Cấp 10. Minh Hòa. Cống Vĩnh Phong 18. Gò Quao. Trà Quýt. Phước An).
+Danh sách hiện có 45 trạm: 38 trạm chỉ đo mực nước và 7 trạm dữ liệu kém (Hỏa Tiến, Kênh Cấp 10, Minh Hòa, Cống Vĩnh Phong 18, Gò Quao, Trà Quýt, Phước An).
 
 Ngoại lệ được giữ lại dù vi phạm tiêu chí:
-- **An Hiệp - Bình Điền**: trống 70 ngày. nhưng là một trong 17 trạm của đồ thị ST-GNN daily (`ml-service/app/stgnn/daily/meta.json`). Bỏ trạm này thì phải train lại ST-GNN.
-- **Cầu Rạch Chùa - Kênh Gia Vàm**: ngừng gửi số liệu từ 30/09/2026. đang ở trạng thái ngừng hoạt động. Nhóm đang chờ RYNAN xác nhận thiết bị. mà xoá trạm thì mất cả lịch sử số đo.
+- **An Hiệp - Bình Điền**: trống 70 ngày, nhưng là một trong 17 trạm của đồ thị ST-GNN daily (`ml-service/app/stgnn/daily/meta.json`). Bỏ trạm này thì phải train lại ST-GNN.
+- **Cầu Rạch Chùa - Kênh Gia Vàm**: ngừng gửi số liệu từ 30/09/2026, đang ở trạng thái ngừng hoạt động. Nhóm đang chờ RYNAN xác nhận thiết bị, mà xoá trạm thì mất cả lịch sử số đo.
 
 ## Độ phủ dữ liệu
 
-Tính đến 07/12/2026. chỉ tính số đo độ mặn. gồm **97 trạm** và 125.664 ngày-trạm có số đo. Bảng chưa có Cầu Rạch Chùa (xem mục trên). Trạm RYNAN lắp mới được tạo tự động khi xuất hiện trong file, ví dụ Âu Thuyền - Cái Bé (J0286P1M004N004) có số đo từ 08/12/2026, sau ngày chốt bảng.
+Tính đến 07/12/2026, chỉ tính số đo độ mặn, gồm **97 trạm** và 125.664 ngày-trạm có số đo. Bảng chưa có Cầu Rạch Chùa (xem mục trên). Trạm RYNAN lắp mới được tạo tự động khi xuất hiện trong file, ví dụ Âu Thuyền - Cái Bé (J0286P1M004N004) có số đo từ 08/12/2026, sau ngày chốt bảng.
 
 | Năm bắt đầu có số liệu | Số trạm |
 |---|---|
