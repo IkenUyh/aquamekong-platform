@@ -103,7 +103,7 @@ export function StationsPage() {
           <div className="space-y-4">
             <div>
               <label htmlFor="filter-province" className="field-label">Tỉnh/Thành phố</label>
-              <select id="filter-province" value={province} onChange={(e) => setProvince(e.target.value)} className={selectClass}>
+              <select id="filter-province" name="province" value={province} onChange={(e) => setProvince(e.target.value)} className={selectClass}>
                 <option value={ALL}>Tất cả tỉnh thành</option>
                 {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
@@ -112,7 +112,7 @@ export function StationsPage() {
             {rivers.length > 0 && (
               <div>
                 <label htmlFor="filter-river" className="field-label">Sông</label>
-                <select id="filter-river" value={river} onChange={(e) => setRiver(e.target.value)} className={selectClass}>
+                <select id="filter-river" name="river" value={river} onChange={(e) => setRiver(e.target.value)} className={selectClass}>
                   <option value={ALL}>Tất cả sông</option>
                   {rivers.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
@@ -126,6 +126,8 @@ export function StationsPage() {
                   <label key={key} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                     <input
                       type="checkbox"
+                      name="metric"
+                      value={key}
                       checked={metrics.includes(key)}
                       onChange={() => toggleMetric(key)}
                       className="rounded border-gray-300 text-primary-500 focus:ring-primary-500"
@@ -157,6 +159,8 @@ export function StationsPage() {
             <div className="relative w-full sm:w-auto">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
+                id="station-search"
+                name="q"
                 type="search"
                 aria-label="Tìm trạm"
                 value={query}

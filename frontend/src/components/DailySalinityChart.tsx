@@ -3,6 +3,7 @@ import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { useReplay, useReplayBounds } from '../hooks/useReplay';
+import { niceAxis } from '../utils/chartScale';
 import { formatDay, formatSalinity, SALINITY_THRESHOLD } from '../utils/salinity';
 
 /** Trục Y hai biểu đồ cùng bề rộng để các ngày thẳng cột với nhau */
@@ -50,6 +51,8 @@ export function DailySalinityChart({ days }: { days: number }) {
   const peak = series.reduce<(typeof series)[number] | null>((a, b) => (b.max != null && (a?.max == null || b.max > a.max) ? b : a), null);
   const daysAbove = series.filter((s) => s.above > 0).length;
   const last = [...series].reverse().find((s) => s.median != null);
+  // Mốc tròn (0, 10, 20, 30, 40) thay vì Recharts tự chia domain lẻ thành 0, 8, 16, 31
+  const salinityAxis = niceAxis(Math.max(SALINITY_THRESHOLD, peak?.max ?? 0) * 1.1);
 
   return (
     <section className="card p-5" aria-labelledby="daily-title">
@@ -102,9 +105,10 @@ export function DailySalinityChart({ days }: { days: number }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={series} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={24} />
+                <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={24}
+                  padding={{ left: 8, right: 8 }} tickMargin={6} />
                 <YAxis width={Y_WIDTH} tick={AXIS_TICK} axisLine={false} tickLine={false}
-                  domain={[0, (max: number) => Math.ceil(Math.max(max, SALINITY_THRESHOLD) * 1.1)]} />
+                  domain={[0, salinityAxis.max]} ticks={salinityAxis.ticks} interval={0} />
                 <Tooltip
                   formatter={(v: number, name: string) => [`${formatSalinity(v)}‰`, name]}
                   labelFormatter={(label: string, payload) => {

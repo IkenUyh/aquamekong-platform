@@ -14,6 +14,15 @@ export function classifySalinity(value: number | null | undefined): SalinityClas
   return 'HIGH';
 }
 
+/**
+ * Thang chung cho các thanh ngang xếp hạng trạm: ít nhất 2 × ngưỡng (khi cả vùng còn nhạt, vạch ngưỡng nằm giữa),
+ * còn khi có trạm mặn hơn thì trạm mặn nhất dài trọn thanh, nên 11‰ và 24‰ không cùng chạm 100%.
+ */
+export function rankingScale(values: (number | null | undefined)[]): number {
+  const max = Math.max(SALINITY_THRESHOLD * 2, ...values.map((v) => (v != null && Number.isFinite(v) ? v : 0)));
+  return Math.ceil(max);
+}
+
 export const SALINITY_CLASS_COLORS: Record<SalinityClass, string> = {
   LOW: '#22c55e',
   MEDIUM: '#eab308',

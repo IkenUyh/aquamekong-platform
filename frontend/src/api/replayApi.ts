@@ -87,6 +87,27 @@ export function dryseasonPresets(bounds: ReplayBounds): DateRange[] {
   return presets;
 }
 
+/** Giới hạn của backend (ReplayService.MAX_DAYS), tính cả ngày đầu và ngày cuối */
+export const REPLAY_MAX_DAYS = 366;
+
+const DAY_MS = 86_400_000;
+const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Kiểm tra khoảng ngày trước khi gọi API, cùng luật với backend: from ≤ to, tối đa 366 ngày tính cả hai đầu.
+ * Trả về câu báo lỗi, hoặc null khi hợp lệ.
+ */
+export function replayRangeError(from: string, to: string): string | null {
+  if (!from || !to) return 'Chọn đủ ngày bắt đầu và ngày kết thúc.';
+  if (!isoDay.test(from) || !isoDay.test(to)) return 'Ngày không hợp lệ.';
+  if (from > to) return 'Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.';
+  // Date.UTC: không lệch ngày khi đổi giờ mùa hè ở múi giờ của trình duyệt
+  const utc = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  const days = Math.round((utc(to) - utc(from)) / DAY_MS) + 1;
+  if (days > REPLAY_MAX_DAYS) return `Mỗi lần chỉ xem tối đa ${REPLAY_MAX_DAYS} ngày (khoảng đang chọn dài ${days} ngày).`;
+  return null;
+}
+
 export const replayApi = {
   getBounds: () => apiClient.get<ReplayBounds>('/reports/replay/bounds').then((r) => r.data),
   getReplay: (from: string, to: string) =>

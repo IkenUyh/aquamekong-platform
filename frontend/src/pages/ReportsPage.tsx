@@ -58,8 +58,10 @@ export function ReportsPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-gray-600">Kỳ báo cáo:</span>
+            <label htmlFor="report-period" className="text-sm font-semibold text-gray-600">Kỳ báo cáo:</label>
             <select
+              id="report-period"
+              name="period"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
               className="field w-auto"

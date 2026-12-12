@@ -5,7 +5,7 @@ import { BottomNav } from '../components/BottomNav';
 import { MetricCard } from '../components/MetricCard';
 import { StationsMiniMap } from '../components/shared/StationsMiniMap';
 import { useReplay, useReplayBounds } from '../hooks/useReplay';
-import { dryseasonPresets, type Replay, type ReplayEarlyWarning, type ReplayEvent } from '../api/replayApi';
+import { dryseasonPresets, replayRangeError, type Replay, type ReplayEarlyWarning, type ReplayEvent } from '../api/replayApi';
 import { formatNumber, formatSalinity, SALINITY_CLASS_COLORS } from '../utils/salinity';
 
 /** Số ngày phát mỗi giây */
@@ -171,9 +171,9 @@ function Player({ replay }: { replay: Replay }) {
           <button type="button" className="btn-primary min-w-28 whitespace-nowrap" onClick={togglePlay}>
             {playing ? 'Tạm dừng' : index >= last ? 'Phát lại' : 'Phát'}
           </button>
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+          <label htmlFor="replay-speed" className="flex items-center gap-2 text-sm text-gray-600">
             Tốc độ
-            <select className="field w-auto py-1.5" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+            <select id="replay-speed" name="speed" className="field w-auto py-1.5" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
               {SPEEDS.map((s) => <option key={s} value={s}>{s} ngày/giây</option>)}
             </select>
           </label>
@@ -183,6 +183,7 @@ function Player({ replay }: { replay: Replay }) {
           </div>
         </div>
         <input
+          id="replay-day" name="day"
           type="range" min={0} max={last} value={index}
           onChange={(e) => { setPlaying(false); setIndex(Number(e.target.value)); }}
           className="mt-4 w-full accent-primary"
@@ -283,7 +284,24 @@ export function ReplayPage() {
 
   const { data: replay, isLoading, error } = useReplay(range?.from, range?.to);
   const presetValue = presets.find((p) => p.from === range?.from && p.to === range?.to)?.label ?? '';
-  const draftInvalid = !draft.from || !draft.to || draft.from > draft.to;
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Giai đoạn cuối cùng tải được: API báo lỗi thì quay lại đó (đã có trong cache) thay vì xoá trắng màn hình
+  const [lastGood, setLastGood] = useState<{ from: string; to: string } | null>(null);
+  useEffect(() => {
+    if (replay && range) setLastGood(range);
+  }, [replay, range]);
+  useEffect(() => {
+    if (!error) return;
+    setFormError((error as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Không tải được dữ liệu phát lại.');
+    if (lastGood) setRange(lastGood);
+  }, [error, lastGood]);
+
+  const showRange = (next: { from: string; to: string }) => {
+    const problem = replayRangeError(next.from, next.to);
+    setFormError(problem);
+    if (!problem) setRange({ from: next.from, to: next.to });
+  };
 
   return (
     <div className="flex flex-col h-dvh w-screen bg-[var(--color-bg)]">
@@ -293,7 +311,7 @@ export function ReplayPage() {
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Phát lại lịch sử</h1>
             <p className="mt-1 text-sm text-gray-500">
-              Xem lại mặn lan theo từng ngày từ số đo quan trắc. Cảnh báo được tính lại theo ngưỡng rule hiện tại của từng trạm, không ghi vào hệ thống.
+              Xem lại mặn lan theo từng ngày từ số đo quan trắc. Cảnh báo được tính lại theo ngưỡng của quy tắc cảnh báo đang bật ở từng trạm, không ghi vào hệ thống.
             </p>
           </div>
 
@@ -302,10 +320,10 @@ export function ReplayPage() {
             <div>
               <label htmlFor="replay-preset" className="field-label">Giai đoạn</label>
               <select
-                id="replay-preset" className="field w-56" value={presetValue}
+                id="replay-preset" name="preset" className="field w-56" value={presetValue}
                 onChange={(e) => {
                   const p = presets.find((x) => x.label === e.target.value);
-                  if (p) { setRange(p); setDraft(p); }
+                  if (p) { setDraft(p); showRange(p); }
                 }}
               >
                 {presetValue === '' && <option value="">Tuỳ chọn</option>}
@@ -314,19 +332,24 @@ export function ReplayPage() {
             </div>
             <div>
               <label htmlFor="replay-from" className="field-label">Từ ngày</label>
-              <input id="replay-from" type="date" className="field w-40" value={draft.from}
+              <input id="replay-from" name="from" type="date" className="field w-40" value={draft.from}
+                aria-invalid={formError != null} aria-describedby={formError ? 'replay-range-error' : undefined}
                 min={bounds?.minDate ?? undefined} max={bounds?.maxDate ?? undefined}
                 onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} />
             </div>
             <div>
               <label htmlFor="replay-to" className="field-label">Đến ngày</label>
-              <input id="replay-to" type="date" className="field w-40" value={draft.to}
+              <input id="replay-to" name="to" type="date" className="field w-40" value={draft.to}
+                aria-invalid={formError != null} aria-describedby={formError ? 'replay-range-error' : undefined}
                 min={bounds?.minDate ?? undefined} max={bounds?.maxDate ?? undefined}
                 onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} />
             </div>
-            <button type="button" className="btn-secondary" disabled={draftInvalid} onClick={() => setRange(draft)}>
+            <button type="button" className="btn-secondary" disabled={!draft.from || !draft.to} onClick={() => showRange(draft)}>
               Xem giai đoạn này
             </button>
+            {formError && (
+              <p id="replay-range-error" role="alert" className="w-full text-sm text-red-700">{formError}</p>
+            )}
             {bounds?.minDate && bounds.maxDate && (
               <p className="w-full text-xs text-gray-500 num">
                 Dữ liệu có từ {formatDate(bounds.minDate)} đến {formatDate(bounds.maxDate)}; mỗi lần xem tối đa 366 ngày.
@@ -337,9 +360,8 @@ export function ReplayPage() {
           {loadingBounds || isLoading ? (
             <div className="card p-8 text-center text-sm text-gray-500">Đang tải dữ liệu...</div>
           ) : error ? (
-            <div className="card p-8 text-center text-sm text-red-700">
-              {(error as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'Không tải được dữ liệu phát lại.'}
-            </div>
+            // Lỗi ngay lần tải đầu: chưa có giai đoạn nào để giữ lại, câu lỗi đã hiện cạnh form
+            <div className="card p-8 text-center text-sm text-gray-500">Chưa tải được dữ liệu phát lại.</div>
           ) : !replay || replay.days.length === 0 ? (
             <div className="card p-8 text-center text-sm text-gray-500">Chưa có dữ liệu độ mặn để phát lại.</div>
           ) : (

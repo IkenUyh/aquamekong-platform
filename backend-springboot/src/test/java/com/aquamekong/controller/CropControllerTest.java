@@ -19,6 +19,7 @@ import java.util.List;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CropController.class)
@@ -34,6 +35,17 @@ class CropControllerTest {
     void anonymousCanReadTheCropTable() throws Exception {
         when(cropService.list()).thenReturn(List.of());
         mvc.perform(get("/api/v1/crops")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void apiResponsesCarryOneSecurityHeaderSetFromSpring() throws Exception {
+        // nginx không gắn header bảo mật cho /api nữa (frontend/nginx.conf): Spring là tầng duy nhất
+        when(cropService.list()).thenReturn(List.of());
+        mvc.perform(get("/api/v1/crops"))
+                .andExpect(header().stringValues("X-Frame-Options", "DENY"))
+                .andExpect(header().stringValues("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"));
     }
 
     @Test

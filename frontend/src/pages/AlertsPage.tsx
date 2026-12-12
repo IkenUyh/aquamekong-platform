@@ -234,7 +234,7 @@ export function AlertsPage() {
         <div className="h-full bg-gray-50 p-4 lg:p-5 flex flex-col gap-4 overflow-hidden">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Danh sách cảnh báo</h2>
-            <p className="text-xs text-gray-500">Cảnh báo sinh tự động khi số đo vượt ngưỡng của rule cảnh báo</p>
+            <p className="text-xs text-gray-500">Cảnh báo sinh tự động khi số đo vượt ngưỡng của quy tắc cảnh báo</p>
             <Disclaimer className="mt-1" />
           </div>
 

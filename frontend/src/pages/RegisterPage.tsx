@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthLayout } from '../components/AuthLayout';
 import { SocialLogin } from '../components/SocialLogin';
+import { PasswordField } from '../components/PasswordField';
 
 const MIN_PASSWORD_LENGTH = 8;
 // Giống @Pattern của RegisterRequest ở backend
@@ -97,14 +98,10 @@ export function RegisterPage() {
             <label htmlFor="reg-email" className="field-label">Email</label>
             <input id="reg-email" type="email" autoComplete="email" required value={form.email} onChange={set('email')} className="field" />
           </div>
-          <div>
-            <label htmlFor="reg-password" className="field-label">Mật khẩu (tối thiểu {MIN_PASSWORD_LENGTH} ký tự)</label>
-            <input id="reg-password" type="password" autoComplete="new-password" required value={form.password} onChange={set('password')} className="field" />
-          </div>
-          <div>
-            <label htmlFor="reg-confirm" className="field-label">Nhập lại mật khẩu</label>
-            <input id="reg-confirm" type="password" autoComplete="new-password" required value={form.confirm} onChange={set('confirm')} className="field" />
-          </div>
+          <PasswordField id="reg-password" label={`Mật khẩu (tối thiểu ${MIN_PASSWORD_LENGTH} ký tự)`} autoComplete="new-password"
+            value={form.password} onChange={set('password')} />
+          <PasswordField id="reg-confirm" label="Nhập lại mật khẩu" autoComplete="new-password"
+            value={form.confirm} onChange={set('confirm')} />
 
           {error && (
             <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>

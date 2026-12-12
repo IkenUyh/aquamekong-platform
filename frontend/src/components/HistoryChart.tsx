@@ -52,7 +52,7 @@ export function HistoryChart({ metrics, stationName, threshold = SALINITY_THRESH
                 itemStyle={{ color: '#4A5568', fontWeight: 500 }}
                 labelStyle={{ color: '#A0AEC0', fontSize: '12px', marginBottom: '4px' }}
               />
-              <ReferenceLine y={threshold} stroke="#ef4444" strokeDasharray="5 5" label={{ value: `Ngưỡng ${threshold}‰`, fill: '#ef4444', fontSize: 11 }} />
+              <ReferenceLine y={threshold} stroke="#ef4444" strokeDasharray="5 5" label={{ value: `Ngưỡng ${threshold}‰`, position: 'insideBottomRight', fill: '#b91c1c', fontSize: 11 }} />
               <Line type="monotone" dataKey="salinity" name="Độ mặn (‰)" stroke="#0F3D5E" strokeWidth={2} dot={data.length < 30} activeDot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
