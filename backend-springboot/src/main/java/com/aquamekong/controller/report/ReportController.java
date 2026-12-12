@@ -65,10 +65,13 @@ public class ReportController {
     }
 
     @GetMapping("/replay")
-    @Operation(summary = "Phát lại độ mặn và cảnh báo theo ngày", description = "from/to: yyyy-MM-dd, tối đa 366 ngày")
+    @Operation(summary = "Phát lại độ mặn và cảnh báo theo ngày",
+            description = "from/to: yyyy-MM-dd, tối đa 366 ngày. threshold (‰, tuỳ chọn): một ngưỡng cho mọi trạm, "
+                    + "vd. ngưỡng của loại cây; bỏ trống thì dùng ngưỡng rule của từng trạm")
     public ResponseEntity<Replay> replay(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ResponseEntity.ok(replayService.replay(from, to));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Double threshold) {
+        return ResponseEntity.ok(replayService.replay(from, to, threshold));
     }
 }
