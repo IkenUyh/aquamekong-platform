@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { AlertDto, Station } from '../types';
 import { formatMeasuredAt, formatNumber, formatSalinity, SALINITY_THRESHOLD } from '../utils/salinity';
+import { provinceLabel } from '../utils/province';
 
 /** Số trạm vượt ngưỡng hiện đủ chi tiết; còn lại gộp vào một dòng */
 const SHOWN = 3;
@@ -98,7 +99,7 @@ export function SituationStrip({ stations, openAlerts, lastUpdate, onSelect }: S
               <div className="min-w-0">
                 <p className="font-semibold text-gray-900">{s.name}</p>
                 <p className="text-sm text-gray-600">
-                  {s.province}
+                  {provinceLabel(s.name, s.province)}
                   {alert && (
                     <>
                       {s.province && ' · '}vượt ngưỡng từ <span className="num">{formatMeasuredAt(alert.createdAt, false)}</span>

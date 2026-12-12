@@ -9,6 +9,7 @@ import { BIG_BUTTON, FARMER_DAY_CHIP, farmerDayLabel, farmerVerdict } from '../.
 import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { formatDay, formatMeasuredAt, formatNumber } from '../../utils/salinity';
 import { Disclaimer } from '../Disclaimer';
+import { provinceLabel } from '../../utils/province';
 
 const VERDICT_ICON: Record<ReturnType<typeof farmerVerdict>['icon'], LucideIcon> = {
   ok: CircleCheck,
@@ -177,7 +178,7 @@ export function BulletinView({
                   <div className="min-w-0 space-y-1">
                     <h2 className="text-xl font-bold text-primary">
                       Trạm {station.stationName}
-                      {station.province ? ` (${station.province})` : ''}
+                      {station.province ? ` (${provinceLabel(station.stationName, station.province)})` : ''}
                     </h2>
                     <p className={`text-lg num ${station.reporting ? 'text-gray-700' : 'font-semibold text-yellow-900'}`}>
                       {stationStatusLine(station)}

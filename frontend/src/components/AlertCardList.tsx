@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { AlertDto, AlertStatus, Station } from '../types';
 import { StatusBadge } from './shared/StatusBadge';
 import { formatMeasuredAt, formatNumber, formatSalinity, metricLabel } from '../utils/salinity';
+import { provinceLabel } from '../utils/province';
 
 const DAY = 86_400_000;
 const PAGE = 20;
@@ -69,7 +70,7 @@ export function AlertCardList({ alerts, stations, selectedId, onSelect, emptyTex
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="font-semibold text-gray-900">{a.stationName ?? `Trạm ${a.stationId}`}</span>
-                    {a.province && <span className="text-sm text-gray-500">{a.province}</span>}
+                    {a.province && <span className="text-sm text-gray-500">{provinceLabel(a.stationName, a.province)}</span>}
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge level={levelOf(a)} />

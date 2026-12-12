@@ -6,6 +6,7 @@ import {
   classifySalinity, formatMeasuredAt, formatNumber, formatSalinity, riverOf, SALINITY_CLASS_COLORS, SALINITY_CLASS_SHORT_LABELS, type SalinityClass,
 } from '../utils/salinity';
 import { markerZIndex, METRIC_SCALES, type ColorMetric } from '../utils/metricScales';
+import { provinceLabel } from '../utils/province';
 
 interface StationMarkerProps {
   feature: GeoJsonFeature;
@@ -100,7 +101,7 @@ export function StationMarker({ feature, isSelected, onClick, metric, showName, 
             />
             <div>
               <h3 className="font-bold text-sm text-gray-800">{properties.name}</h3>
-              <p className="text-xs text-gray-500">{properties.code} • {properties.province}</p>
+              <p className="text-xs text-gray-500">{properties.code} • {provinceLabel(properties.name, properties.province)}</p>
             </div>
           </div>
 

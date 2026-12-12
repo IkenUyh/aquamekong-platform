@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { reportApi, percentChange, type PeriodValue } from '../api/reportApi';
 import { formatNumber, SALINITY_CLASS_COLORS } from '../utils/salinity';
 import { roundedPercents } from '../utils/percent';
+import { provinceLabel } from '../utils/province';
 
 const PERIODS = [
   { days: 7, label: '7 ngày qua' },
@@ -141,9 +142,9 @@ export function ReportsPage() {
                     <td className="px-3 sm:px-4 py-3 font-semibold text-gray-900">
                       {s.name}
                       {/* Điện thoại: tỉnh nằm dưới tên trạm thay cho một cột riêng */}
-                      {s.province && <span className="block text-xs font-normal text-gray-500 sm:hidden">{s.province}</span>}
+                      {s.province && <span className="block text-xs font-normal text-gray-500 sm:hidden">{provinceLabel(s.name, s.province)}</span>}
                     </td>
-                    <td className="hidden sm:table-cell px-4 py-3">{s.province || '—'}</td>
+                    <td className="hidden sm:table-cell px-4 py-3">{provinceLabel(s.name, s.province) ?? '—'}</td>
                     <td className={`px-3 sm:px-4 py-3 text-right num font-bold ${(s.salinity ?? 0) > (overview?.salinityThreshold ?? 4) ? 'text-red-500' : 'text-gray-800'}`}>
                       {fmt(s.salinity)}
                       {/* Điện thoại: mức thay đổi nằm dưới số, thay cho cột riêng */}

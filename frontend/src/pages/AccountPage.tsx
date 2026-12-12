@@ -271,7 +271,7 @@ export function AccountPage() {
               <FileText className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-gray-900">Bản tin HTX</p>
+              <p className="font-semibold text-gray-900">Bản tin vùng trồng</p>
               <p className="text-sm text-gray-500">Tóm tắt 7 ngày cho các trạm đang theo dõi, xuất ảnh gửi Zalo và tạo link chỉ đọc</p>
             </div>
             <ChevronRight className="h-5 w-5 text-gray-400" aria-hidden="true" />

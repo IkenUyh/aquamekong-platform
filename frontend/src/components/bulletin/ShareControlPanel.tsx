@@ -108,7 +108,7 @@ export function ShareControlPanel({
   return (
     <section className="rounded-2xl border-2 border-gray-300 bg-white p-5 space-y-4">
       <div className="space-y-1">
-        <h2 className="text-xl font-bold text-gray-900">Chia sẻ cho xã viên</h2>
+        <h2 className="text-xl font-bold text-gray-900">Chia sẻ cho hộ trong vùng</h2>
         <p className="text-lg text-gray-700">
           Link mở được không cần đăng nhập, chỉ hiện tên trạm, cây trồng và ngưỡng mặn. Không hiện tên đăng nhập,
           email hay vị trí ruộng.
@@ -125,7 +125,7 @@ export function ShareControlPanel({
           maxLength={100}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ví dụ: Bản tin HTX Tân Mỹ"
+          placeholder="Ví dụ: Bản tin vùng trồng Mỏ Cày Nam"
           className="min-h-12 w-full rounded-xl border-2 border-gray-300 bg-white px-4 py-2 text-lg text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none"
         />
       </div>
