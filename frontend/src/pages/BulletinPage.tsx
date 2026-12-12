@@ -4,8 +4,10 @@ import { RefreshCw } from 'lucide-react';
 import { apiErrorMessage } from '../api/client';
 import { BulletinView } from '../components/bulletin/BulletinView';
 import { ShareControlPanel } from '../components/bulletin/ShareControlPanel';
+import { ZaloMessageCard } from '../components/bulletin/ZaloMessageCard';
 import { Logo } from '../components/Logo';
 import { useBulletinShareStatus, useMyBulletin } from '../hooks/useBulletin';
+import { useAuth } from '../contexts/AuthContext';
 import { BIG_BUTTON } from '../utils/farmerMode';
 
 /**
@@ -21,6 +23,9 @@ export function BulletinPage() {
   const effectiveShowFieldNames = showFieldNamesOverride ?? shareStatusQuery.data?.showFieldNames;
   const bulletinQuery = useMyBulletin(true, effectiveShowFieldNames);
   const bulletin = bulletinQuery.data;
+  // Tên đầu tin nhắn Zalo: tên đầy đủ của tài khoản (doanh nghiệp, HTX), không có thì tên đăng nhập
+  const { user } = useAuth();
+  const sender = user?.fullName?.trim() || user?.username;
 
   const emptySlot = (
     <div className="rounded-2xl border-2 border-gray-300 bg-white p-5 space-y-4">
@@ -93,7 +98,10 @@ export function BulletinPage() {
               </button>
             </div>
           ) : (
-            <BulletinView bulletin={bulletin} shareUrl={shareUrl} emptySlot={emptySlot} />
+            <>
+              <BulletinView bulletin={bulletin} shareUrl={shareUrl} emptySlot={emptySlot} />
+              <ZaloMessageCard bulletin={bulletin} sender={sender} shareUrl={shareUrl} />
+            </>
           )}
         </div>
       </main>
