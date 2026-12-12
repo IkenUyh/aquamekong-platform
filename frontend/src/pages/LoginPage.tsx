@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthLayout } from '../components/AuthLayout';
 import { SocialLogin } from '../components/SocialLogin';
+import { PasswordField } from '../components/PasswordField';
 import { passkeyErrorMessage, passkeySupported } from '../auth/passkey';
 
 export function LoginPage() {
@@ -14,7 +15,6 @@ export function LoginPage() {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -59,18 +59,8 @@ export function LoginPage() {
               value={username} onChange={(e) => setUsername(e.target.value)} className="field" />
           </div>
 
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label htmlFor="password" className="field-label">Mật khẩu</label>
-              <button type="button" onClick={() => setShowPassword((v) => !v)}
-                className="text-xs font-medium text-primary hover:underline"
-                aria-controls="password" aria-pressed={showPassword}>
-                {showPassword ? 'Ẩn' : 'Hiện'}
-              </button>
-            </div>
-            <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required
-              value={password} onChange={(e) => setPassword(e.target.value)} className="field" />
-          </div>
+          <PasswordField id="password" label="Mật khẩu" autoComplete="current-password"
+            value={password} onChange={(e) => setPassword(e.target.value)} />
 
           {error && (
             <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>
