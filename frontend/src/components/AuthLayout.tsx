@@ -31,7 +31,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         <div className="relative max-w-md">
           <h2 className="text-3xl font-semibold leading-tight">Giám sát và dự báo xâm nhập mặn Đồng bằng sông Cửu Long</h2>
           <p className="mt-4 text-white/70 leading-relaxed">
-            Số đo độ mặn, mực nước và lưu lượng từ các trạm quan trắc; dự báo 7–14 ngày và cảnh báo khi vượt ngưỡng.
+            Số đo độ mặn và mực nước từ các trạm quan trắc, dự báo độ mặn 7 ngày tới và cảnh báo khi vượt ngưỡng.
           </p>
         </div>
         <p className="relative text-xs text-white/50">AquaMekong · Hệ thống quan trắc thủy văn · {DATA_SOURCE_CREDIT}</p>
@@ -46,7 +46,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           {children}
           {config?.publicRead && (
             <p className="mt-8 text-center text-sm">
-              <Link to="/" className="text-gray-500 hover:text-primary hover:underline">Xem bản đồ độ mặn không cần đăng nhập</Link>
+              <Link to="/map" className="text-gray-500 hover:text-primary hover:underline">Xem bản đồ độ mặn không cần đăng nhập</Link>
             </p>
           )}
         </div>
