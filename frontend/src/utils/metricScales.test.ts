@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METRIC_SCALES } from './metricScales';
+import { METRIC_SCALES, markerZIndex } from './metricScales';
 
 describe('METRIC_SCALES', () => {
   it('colours salinity with the app-wide scale', () => {
@@ -22,5 +22,18 @@ describe('METRIC_SCALES', () => {
     const labels = METRIC_SCALES.waterLevel.bins.map((b) => b.label);
     expect(labels[0]).toBe('≥ 2 m');
     expect(labels[labels.length - 1]).toBe('Chưa có dữ liệu');
+  });
+});
+
+describe('markerZIndex', () => {
+  it('puts the saltier station on top within the same level', () => {
+    expect(markerZIndex(4, 24.4, false)).toBeGreaterThan(markerZIndex(4, 19.4, false));
+    expect(markerZIndex(4, 17.0, false)).toBeGreaterThan(markerZIndex(4, 11.6, false));
+  });
+
+  it('keeps any higher level above any lower one, and the selected station above all', () => {
+    expect(markerZIndex(4, 4.1, false)).toBeGreaterThan(markerZIndex(3, 3.99, false));
+    expect(markerZIndex(2, null, false)).toBeLessThan(markerZIndex(3, 0, false));
+    expect(markerZIndex(1, 0, true)).toBeGreaterThan(markerZIndex(4, 40, false));
   });
 });

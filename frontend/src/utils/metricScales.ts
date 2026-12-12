@@ -65,3 +65,15 @@ export const METRIC_SCALES: Record<ColorMetric, MetricScale> = {
 };
 
 export const COLOR_METRICS: ColorMetric[] = ['salinity', 'waterLevel', 'flowRate'];
+
+/**
+ * zIndexOffset của marker trạm: mức cao hơn (rank lớn hơn) luôn nằm trên, trong cùng mức thì giá trị lớn hơn nằm trên
+ * (24,4‰ trên 19,4‰ dù 19,4‰ ở phía nam hơn). Mỗi bậc giá trị (0,001) là 1, lớn hơn chênh lệch y mà Leaflet cộng vào z
+ * khi hai marker đang đè nhau chỉ với chênh lệch rất nhỏ; trạm đang chọn luôn trên cùng.
+ */
+const VALUE_Z_MAX = 50_000;
+export function markerZIndex(rank: number, value: number | null | undefined, isSelected: boolean): number {
+  if (isSelected) return 10_000_000;
+  const byValue = value == null ? -VALUE_Z_MAX : Math.max(-VALUE_Z_MAX, Math.min(VALUE_Z_MAX, Math.round(value * 1000)));
+  return rank * 2 * (VALUE_Z_MAX + 1000) + byValue;
+}

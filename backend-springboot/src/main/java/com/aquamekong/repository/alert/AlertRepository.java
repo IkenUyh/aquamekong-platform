@@ -21,6 +21,8 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
 
     boolean existsByRuleIdAndStatusIn(Long ruleId, Collection<AlertStatus> statuses);
 
+    List<Alert> findByRuleIdAndStatusIn(Long ruleId, Collection<AlertStatus> statuses);
+
     List<Alert> findBySeverity(AlertSeverity severity);
 
     List<Alert> findByStationIdAndStatusOrderByTriggeredAtDesc(Long stationId, AlertStatus status);

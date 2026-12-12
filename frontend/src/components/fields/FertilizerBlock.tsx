@@ -410,7 +410,9 @@ function PriceEditor({ fieldId, catalog, customPrices }: {
               <div className="flex items-center gap-1.5 shrink-0">
                 <input
                   type="number"
-                  step="100"
+                  // step="any": với step="100" + min="1" trình duyệt chỉ nhận 1, 101, 201..., nên giá tròn như 12200 bị
+                  // đánh dấu :invalid. Kiểm tra > 0 nằm ở validatePriceInput.
+                  step="any"
                   min="1"
                   max="10000000"
                   aria-label={`Giá ${f.name} (đồng/kg)`}

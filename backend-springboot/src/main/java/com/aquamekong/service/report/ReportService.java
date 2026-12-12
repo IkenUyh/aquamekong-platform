@@ -59,9 +59,13 @@ public class ReportService {
                             new PeriodValue(round(rs.getObject("cur", Double.class)), round(rs.getObject("prev", Double.class))));
                 });
 
-        // Phân loại trạm theo độ mặn mới nhất (cùng ngưỡng với StationService.classifySalinity)
+        // Phân loại trạm theo độ mặn mới nhất (cùng ngưỡng và cùng quy tắc bỏ số đo đã ngừng như danh sách trạm):
+        // trạm không còn số đo mặn hiện hành rơi vào "Chưa có dữ liệu", không bị tính là mặn thấp
         Map<Long, Double> latestSalinity = measurementRepository.findLatestMeasurementPerStation().stream()
-                .filter(m -> "salinity".equals(m.getMetricType()))
+                .collect(Collectors.groupingBy(m -> m.getStation().getId()))
+                .values().stream()
+                .flatMap(ms -> StationService.currentMeasurements(ms).stream())
+                .filter(m -> "salinity".equalsIgnoreCase(m.getMetricType()))
                 .collect(Collectors.toMap(m -> m.getStation().getId(), Measurement::getValue, (a, b) -> a));
         long totalStations = stationRepository.count();
         Map<String, Long> byLevel = latestSalinity.values().stream()

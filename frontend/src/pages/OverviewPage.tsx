@@ -175,8 +175,8 @@ export function OverviewPage() {
             </section>
           </div>
 
-          {/* Xu hướng + khuyến nghị */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Xu hướng + khuyến nghị: items-start để danh sách khuyến nghị dài không kéo giãn thẻ biểu đồ */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <section className="card p-4 lg:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3">
                 <h2 className="text-sm font-semibold text-gray-900">Độ mặn trung bình toàn vùng, 7 ngày</h2>
@@ -207,7 +207,7 @@ export function OverviewPage() {
               <h2 className="text-sm font-semibold text-gray-900 mb-3">
                 {isPersonal(recommendations) ? 'Việc cần làm cho ruộng của bạn' : 'Khuyến nghị vận hành'}
               </h2>
-              <RecommendationList items={recommendations} />
+              <RecommendationList items={recommendations} limit={5} />
               <Disclaimer className="mt-3" />
             </section>
           </div>

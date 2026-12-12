@@ -28,7 +28,7 @@ export function StationsMiniMap({ stations, height = '100%', focusId = null }: {
   return (
     <div className="relative h-full" style={{ height }}>
       <MiniMap markers={markers} height="100%" focusId={focusId} />
-      <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow border border-gray-100 z-[1000] text-xs">
+      <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm p-3 rounded-lg shadow border border-gray-100 z-[1000] text-xs">
         <div className="font-semibold text-gray-700 mb-2">Độ mặn</div>
         {LEGEND_ORDER.map((c) => (
           <div key={c} className="flex items-center gap-2 mb-1 last:mb-0">

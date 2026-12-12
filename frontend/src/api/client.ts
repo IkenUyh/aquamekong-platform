@@ -225,16 +225,26 @@ export const forecastApi = {
    */
   getOrPredict: (stationId: number, daysAhead: number = 7) =>
     withFallback(
-      apiClient.get<SalinityForecast[]>(`/forecasts/station/${stationId}`).then(async (r) => {
-        const usable = usableForecasts(r.data, daysAhead);
-        if (usable) return usable;
-        // Chạy mô hình cần đăng nhập; người chưa đăng nhập xem lượt dự báo đã lưu
-        if (!getToken()) return storedForecasts(r.data, daysAhead);
-        const fresh = await forecastApi.predict(stationId, daysAhead);
-        return [...fresh].sort((a, b) => a.forecastDate.localeCompare(b.forecastDate)).slice(0, daysAhead);
-      }),
+      apiClient.get<SalinityForecast[]>(`/forecasts/station/${stationId}`)
+        .then((r) => forecastApi.resolveLatest(stationId, r.data, daysAhead)),
       generateMockForecasts(stationId)
     ),
+
+  /** Lượt dự báo mới nhất của mọi trạm trong 1 request, theo stationId (trạm chưa có dự báo không có khóa) */
+  getLatestAll: () =>
+    apiClient.get<Record<string, SalinityForecast[]>>('/forecasts/latest').then((r) => r.data),
+
+  /**
+   * Như getOrPredict nhưng với lượt mới nhất đã có sẵn (vd. từ getLatestAll): chỉ gọi mạng khi phải chạy lại mô hình.
+   */
+  resolveLatest: async (stationId: number, latestRun: SalinityForecast[], daysAhead: number = 7) => {
+    const usable = usableForecasts(latestRun, daysAhead);
+    if (usable) return usable;
+    // Chạy mô hình cần đăng nhập; người chưa đăng nhập xem lượt dự báo đã lưu
+    if (!getToken()) return storedForecasts(latestRun, daysAhead);
+    const fresh = await forecastApi.predict(stationId, daysAhead);
+    return [...fresh].sort((a, b) => a.forecastDate.localeCompare(b.forecastDate)).slice(0, daysAhead);
+  },
 
   getByRunId: (runId: number) => apiClient.get<SalinityForecast[]>(`/forecasts/run/${runId}`).then((r) => r.data),
 
