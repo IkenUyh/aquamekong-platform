@@ -4,6 +4,7 @@ import { Navbar } from '../components/Navbar';
 import { BottomNav } from '../components/BottomNav';
 import { MetricCard } from '../components/MetricCard';
 import { StationsMiniMap } from '../components/shared/StationsMiniMap';
+import { StationCompareChart, type ComparePick } from '../components/replay/StationCompareChart';
 import { useReplay, useReplayBounds } from '../hooks/useReplay';
 import { useCrops } from '../hooks/useCrops';
 import { dryseasonPresets, type Replay, type ReplayEarlyWarning, type ReplayEvent } from '../api/replayApi';
@@ -115,7 +116,13 @@ function EarlyWarningSummary({ summary, thresholdText }: { summary: ReplayEarlyW
  * thresholdText: ngưỡng đang dùng, viết thường để ghép câu ("theo ngưỡng sầu riêng 0,5‰ cho mọi trạm").
  * Đổi ngưỡng không đổi key nên vẫn giữ ngày và trạm đang xem.
  */
-function Player({ replay, thresholdText, mapThreshold }: { replay: Replay; thresholdText: string; mapThreshold?: number }) {
+function Player({ replay, thresholdText, mapThreshold, comparePick, onComparePick }: {
+  replay: Replay;
+  thresholdText: string;
+  mapThreshold?: number;
+  comparePick: ComparePick;
+  onComparePick: (pick: ComparePick) => void;
+}) {
   const { stations, days } = replay;
   const [index, setIndex] = useState(0);
   // null = mọi trạm; chọn một trạm thì nhật ký chỉ còn trạm đó và bản đồ bay tới nó
@@ -288,6 +295,12 @@ function Player({ replay, thresholdText, mapThreshold }: { replay: Replay; thres
         </p>
       </section>
 
+      <StationCompareChart
+        replay={replay} index={Math.min(index, last)} defaultStationId={stationId}
+        onPick={(i) => { setPlaying(false); setIndex(i); }}
+        pick={comparePick} onPickStations={onComparePick}
+      />
+
       <EarlyWarningSummary summary={replay.earlyWarning} thresholdText={thresholdText} />
     </>
   );
@@ -303,6 +316,7 @@ export function ReplayPage() {
   const { data: crops } = useCrops();
   const cropPresets = useMemo(() => (crops ? watchPresets(crops).filter((p) => p.minThreshold == null) : []), [crops]);
   const [presetKey, setPresetKey] = useState('');
+  const [comparePick, setComparePick] = useState<ComparePick>({ a: null, b: null });
   const cropPreset = cropPresets.find((p) => p.key === presetKey);
   const thresholdText = cropPreset
     ? `theo ngưỡng ${cropPreset.crop.toLowerCase()} ${formatNumber(cropPreset.threshold)}‰ cho mọi trạm`
@@ -390,6 +404,7 @@ export function ReplayPage() {
             <Player
               key={`${replay.from}-${replay.to}`} replay={replay} thresholdText={thresholdText}
               mapThreshold={isPlaceholderData ? undefined : cropPreset?.threshold}
+              comparePick={comparePick} onComparePick={setComparePick}
             />
           )}
         </div>
