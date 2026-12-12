@@ -1,4 +1,4 @@
-import { activeSince } from '../utils/alertPeriod';
+import { activeSince, startedSince } from '../utils/alertPeriod';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -96,6 +96,8 @@ export function AlertsPage() {
   const { data: stationList = [] } = useStationsList();
 
   const [periodHours, setPeriodHours] = useState(24 * 7);
+  // Bật: chỉ cảnh báo kích hoạt trong khoảng; tắt: mọi cảnh báo còn diễn ra trong khoảng (gồm cảnh báo cũ chưa xử lý)
+  const [startedOnly, setStartedOnly] = useState(false);
   const [levels, setLevels] = useState<Level[]>(['CRITICAL', 'WARNING', 'INFO']);
   const [status, setStatus] = useState<AlertStatus | ''>(ALL);
   const [province, setProvince] = useState(ALL);
@@ -115,13 +117,13 @@ export function AlertsPage() {
   const filtered = useMemo(() => {
     const since = periodHours ? Date.now() - periodHours * HOUR : 0;
     return alerts.filter((a) =>
-      activeSince(a, since) &&
+      (startedOnly ? startedSince(a, since) : activeSince(a, since)) &&
       levels.includes(levelOf(a)) &&
       (!status || a.status === status) &&
       (!province || a.province === province) &&
       (!stationId || String(a.stationId) === stationId)
     );
-  }, [alerts, periodHours, levels, status, province, stationId]);
+  }, [alerts, periodHours, startedOnly, levels, status, province, stationId]);
 
   // Số TRẠM có cảnh báo chưa xử lý (đang mở hoặc đã xác nhận), mỗi trạm tính ở mức cao nhất của nó
   const stationsByLevel = useMemo(() => {
@@ -150,6 +152,7 @@ export function AlertsPage() {
 
   const resetFilters = () => {
     setPeriodHours(24 * 7);
+    setStartedOnly(false);
     setLevels(['CRITICAL', 'WARNING', 'INFO']);
     setStatus(ALL);
     setProvince(ALL);
@@ -183,6 +186,20 @@ export function AlertsPage() {
               <select id="alert-period" value={periodHours} onChange={(e) => setPeriodHours(Number(e.target.value))} className={selectClass}>
                 {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
               </select>
+              {periodHours > 0 && (
+                <>
+                  <label className="mt-2 flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                    <input type="checkbox" checked={startedOnly} onChange={(e) => setStartedOnly(e.target.checked)}
+                      className="rounded border-gray-300 text-primary-500 focus:ring-primary-500" />
+                    Chỉ cảnh báo bắt đầu trong khoảng này
+                  </label>
+                  <p className="mt-1 text-[11px] text-gray-400 text-pretty">
+                    {startedOnly
+                      ? 'Đang ẩn cảnh báo bắt đầu trước khoảng này, kể cả cảnh báo vẫn chưa xử lý.'
+                      : 'Cảnh báo chưa xử lý luôn được hiện vì vẫn đang diễn ra, dù bắt đầu từ trước khoảng này.'}
+                  </p>
+                </>
+              )}
             </div>
 
             <fieldset className="space-y-2">

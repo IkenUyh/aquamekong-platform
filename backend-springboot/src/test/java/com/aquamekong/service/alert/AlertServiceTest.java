@@ -90,4 +90,42 @@ class AlertServiceTest {
 
         verify(alertRepository, never()).save(any());
     }
+
+    @Test
+    void resolvesOpenAlertOnceValueIsSafelyBelowThreshold() {
+        Alert open = Alert.builder().id(9L).rule(rule).status(AlertStatus.ACTIVE)
+                .triggeredAt(OffsetDateTime.now().minusDays(20)).build();
+        when(alertRuleRepository.findByStationIdAndMetricTypeAndIsActiveTrue(1L, "salinity")).thenReturn(List.of(rule));
+        when(alertRepository.findByRuleIdAndStatusIn(7L, AlertService.OPEN_STATUSES)).thenReturn(List.of(open));
+
+        alertService.evaluateMeasurement(measurement(0.85));
+
+        verify(alertRepository).save(open);
+        assertThat(open.getStatus()).isEqualTo(AlertStatus.RESOLVED);
+        assertThat(open.getResolvedAt()).isNotNull();
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void keepsAlertOpenWhileValueHoversJustBelowThreshold() {
+        when(alertRuleRepository.findByStationIdAndMetricTypeAndIsActiveTrue(1L, "salinity")).thenReturn(List.of(rule));
+
+        alertService.evaluateMeasurement(measurement(3.8));
+
+        verify(alertRepository, never()).findByRuleIdAndStatusIn(any(), any());
+        verify(alertRepository, never()).save(any());
+    }
+
+    @Test
+    void lateOldReadingDoesNotResolveNewerAlert() {
+        Alert open = Alert.builder().id(9L).rule(rule).status(AlertStatus.ACTIVE)
+                .triggeredAt(OffsetDateTime.now().plusHours(1)).build();
+        when(alertRuleRepository.findByStationIdAndMetricTypeAndIsActiveTrue(1L, "salinity")).thenReturn(List.of(rule));
+        when(alertRepository.findByRuleIdAndStatusIn(7L, AlertService.OPEN_STATUSES)).thenReturn(List.of(open));
+
+        alertService.evaluateMeasurement(measurement(0.5));
+
+        verify(alertRepository, never()).save(any());
+        assertThat(open.getStatus()).isEqualTo(AlertStatus.ACTIVE);
+    }
 }

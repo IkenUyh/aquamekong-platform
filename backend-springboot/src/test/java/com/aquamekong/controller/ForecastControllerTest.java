@@ -54,6 +54,17 @@ class ForecastControllerTest {
     }
 
     @Test
+    @WithAnonymousUser
+    void latestForecastsArePublicAndKeyedByStation() throws Exception {
+        var dto = com.aquamekong.dto.forecast.SalinityForecastDto.builder()
+                .stationId(7L).forecastDate(java.time.LocalDate.of(2026, 12, 13)).predictedSalinity(2.5).build();
+        when(forecastService.getLatestForecastsByStation()).thenReturn(java.util.Map.of(7L, java.util.List.of(dto)));
+        mvc.perform(get("/api/v1/forecasts/latest"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$['7'][0].forecastDate").value("2026-12-13"));
+    }
+
+    @Test
     void predictValidatesDaysAhead() throws Exception {
         mvc.perform(post("/api/v1/forecasts/predict").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"stationId\":1,\"daysAhead\":99}"))

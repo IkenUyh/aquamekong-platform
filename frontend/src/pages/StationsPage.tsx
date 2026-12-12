@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { DataTable, Column } from '../components/shared/DataTable';
 import { StationsMiniMap } from '../components/shared/StationsMiniMap';
@@ -21,6 +21,9 @@ export function StationsPage() {
   const [river, setRiver] = useState(ALL);
   const [metrics, setMetrics] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  // Trạm đang chọn trong bảng: bản đồ bay tới (trên điện thoại cuộn xuống bản đồ)
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
 
   const provinces = useMemo(() => uniqueSorted(stationsList.map((s) => s.province)), [stationsList]);
   const rivers = useMemo(() => uniqueSorted(stationsList.map(riverOf)), [stationsList]);
@@ -48,14 +51,50 @@ export function StationsPage() {
     setQuery('');
   };
 
+  const selectedStation = stationsList.find((s) => s.id === selectedId) ?? null;
+  const selectStation = (s: Station) => {
+    setSelectedId((cur) => (cur === s.id ? null : s.id));
+    // Dưới lg bản đồ nằm dưới bảng: cuộn xuống để thấy trạm vừa chọn
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const statusBadge = (s: Station) => {
+    if (s.status === 'INACTIVE') return <StatusBadge level="INFO" text="Ngừng hoạt động" />;
+    return isReporting(s.lastMeasuredAt)
+      ? <StatusBadge level="SAFE" text="Đang truyền" />
+      : <span title={`Không có số đo trong ${ONLINE_WINDOW_HOURS} giờ qua`}><StatusBadge level="WARNING" text="Mất tín hiệu" /></span>;
+  };
+  const salinityText = (s: Station) => (
+    <span className={(s.latestSalinity ?? 0) > SALINITY_THRESHOLD ? 'text-red-500 font-bold' : ''}>
+      {formatSalinity(s.latestSalinity)}
+    </span>
+  );
+
+  // Điện thoại: thẻ gọn với tên trạm + độ mặn trước, thay cho bảng 6 cột bị cắt khuất
+  const renderCard = (s: Station) => (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="font-semibold text-gray-800">{s.name}</p>
+        <p className="text-xs text-gray-400">{[s.province ?? 'Chưa rõ tỉnh', riverOf(s)].filter(Boolean).join(' · ')}</p>
+        <div className="mt-1 text-xs">{statusBadge(s)}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-base num">{salinityText(s)}<span className="text-xs text-gray-400">‰</span></p>
+        <p className="text-[11px] text-gray-400 num">{s.lastMeasuredAt ? formatMeasuredAt(s.lastMeasuredAt, false) : '—'}</p>
+      </div>
+    </div>
+  );
+
   const columns: Column<Station>[] = [
-    { key: 'name', header: 'Tên trạm', render: (s) => (
+    { key: 'name', header: 'Tên trạm', sortValue: (s) => s.name, render: (s) => (
       <div>
         <p className="font-semibold text-gray-800">{s.name}</p>
         <p className="text-xs text-gray-400 font-mono">{s.code}</p>
       </div>
     ) },
-    { key: 'location', header: rivers.length ? 'Tỉnh/Thành · Sông' : 'Tỉnh/Thành', render: (s) => (
+    { key: 'location', header: rivers.length ? 'Tỉnh/Thành · Sông' : 'Tỉnh/Thành', sortValue: (s) => s.province, render: (s) => (
       <div className="whitespace-nowrap">
         <p className="text-gray-800">{s.province ?? '—'}</p>
         {rivers.length > 0 && <p className="text-xs text-gray-400">{riverOf(s) ?? '—'}</p>}
@@ -66,16 +105,14 @@ export function StationsPage() {
     {
       key: 'salinity',
       header: 'Độ mặn (‰)',
-      render: (s) => (
-        <span className={(s.latestSalinity ?? 0) > SALINITY_THRESHOLD ? 'text-red-500 font-bold' : ''}>
-          {formatSalinity(s.latestSalinity)}
-        </span>
-      ),
+      sortValue: (s) => s.latestSalinity,
+      render: salinityText,
       align: 'right',
     },
     {
       key: 'lastMeasuredAt',
       header: 'Số đo gần nhất',
+      sortValue: (s) => (s.lastMeasuredAt ? new Date(s.lastMeasuredAt).getTime() : null),
       render: (s) => s.lastMeasuredAt
         ? formatMeasuredAt(s.lastMeasuredAt, false)
         : '—',
@@ -83,12 +120,7 @@ export function StationsPage() {
     {
       key: 'status',
       header: 'Trạng thái',
-      render: (s) => {
-        if (s.status === 'INACTIVE') return <StatusBadge level="INFO" text="Ngừng hoạt động" />;
-        return isReporting(s.lastMeasuredAt)
-          ? <StatusBadge level="SAFE" text="Đang truyền" />
-          : <span title={`Không có số đo trong ${ONLINE_WINDOW_HOURS} giờ qua`}><StatusBadge level="WARNING" text="Mất tín hiệu" /></span>;
-      },
+      render: statusBadge,
     },
   ];
 
@@ -172,6 +204,10 @@ export function StationsPage() {
               data={filtered}
               columns={columns}
               keyExtractor={(s) => s.id}
+              onRowClick={selectStation}
+              selectedRowKey={selectedId}
+              renderCard={renderCard}
+              rowLabel={(s) => `Xem trạm ${s.name} trên bản đồ`}
               emptyText={
                 isLoading ? 'Đang tải danh sách trạm...'
                   : isError ? 'Không tải được danh sách trạm. Máy chủ có thể đang khởi động lại, trang sẽ tự thử lại.'
@@ -186,10 +222,19 @@ export function StationsPage() {
         <div className="h-full flex flex-col bg-white overflow-hidden rounded-lg border border-gray-200">
           <div className="p-4 border-b border-gray-200">
             <h3 className="font-semibold text-gray-900 text-sm">Vị trí các trạm quan trắc</h3>
+            {selectedStation ? (
+              <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-gray-600">
+                <span>Đang xem: <span className="font-medium text-gray-900">{selectedStation.name}</span></span>
+                <button type="button" onClick={() => setSelectedId(null)} className="font-medium text-primary hover:underline">Xem toàn vùng</button>
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-gray-500">Bấm một trạm trong danh sách để xem trên bản đồ.</p>
+            )}
           </div>
-          <div className="flex-1 relative min-h-[300px]">
+          <div ref={mapRef} className="flex-1 relative min-h-[300px]">
             <StationsMiniMap
               stations={filtered.map((s) => ({ id: s.id, name: s.name, latitude: s.latitude, longitude: s.longitude, salinity: s.latestSalinity }))}
+              focusId={selectedId}
             />
           </div>
         </div>

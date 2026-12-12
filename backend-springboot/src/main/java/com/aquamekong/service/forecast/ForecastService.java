@@ -74,6 +74,16 @@ public class ForecastService {
                 .collect(Collectors.toList());
     }
 
+    /** Lượt chạy mới nhất của mọi trạm có dự báo, theo stationId (trạm chưa có dự báo không có khóa) */
+    @Transactional(readOnly = true)
+    public Map<Long, List<SalinityForecastDto>> getLatestForecastsByStation() {
+        return salinityForecastRepository.findLatestRunForAllStations()
+                .stream()
+                .map(this::toSalinityDto)
+                .collect(Collectors.groupingBy(SalinityForecastDto::getStationId,
+                        java.util.LinkedHashMap::new, Collectors.toList()));
+    }
+
     @Transactional(readOnly = true)
     public List<SalinityForecastDto> getForecastsByRunId(Long runId) {
         return salinityForecastRepository.findByRunId(runId)

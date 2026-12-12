@@ -31,7 +31,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         <div className="relative max-w-md">
           <h2 className="text-3xl font-semibold leading-tight">Giám sát và dự báo xâm nhập mặn Đồng bằng sông Cửu Long</h2>
           <p className="mt-4 text-white/70 leading-relaxed">
-            Số đo độ mặn, mực nước và lưu lượng từ các trạm quan trắc; dự báo 7–14 ngày và cảnh báo khi vượt ngưỡng.
+            Số đo độ mặn từ các trạm quan trắc; dự báo 7 ngày tới và cảnh báo khi vượt ngưỡng.
           </p>
         </div>
         <p className="relative text-xs text-white/50">AquaMekong · Hệ thống quan trắc thủy văn · {DATA_SOURCE_CREDIT}</p>

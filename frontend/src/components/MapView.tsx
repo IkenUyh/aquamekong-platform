@@ -31,6 +31,8 @@ const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /** Từ mức zoom này tên trạm hiện thẳng trên marker; nhỏ hơn thì chỉ hiện khi rê chuột */
 const SHOW_NAMES_ZOOM = 11;
+/** Tới mức zoom này (gồm zoom mặc định, cả vùng) trạm mặn thấp chỉ là chấm màu, chỉ trạm từ 1‰ trở lên có nhãn số */
+const COMPACT_MAX_ZOOM = 9;
 
 function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
   const map = useMapEvents({ zoomend: () => onZoom(map.getZoom()) });
@@ -88,6 +90,7 @@ export function MapView({ features, selectedStationId, onSelectStation, activeLa
           onClick={() => onSelectStation(feature.properties.id)}
           metric={colorMetric}
           showName={zoom >= SHOW_NAMES_ZOOM}
+          compact={zoom <= COMPACT_MAX_ZOOM}
         />
       ))}
 

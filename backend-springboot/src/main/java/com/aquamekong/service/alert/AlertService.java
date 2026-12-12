@@ -30,6 +30,12 @@ public class AlertService {
     /** Cảnh báo chưa xử lý xong */
     public static final List<AlertStatus> OPEN_STATUSES = List.of(AlertStatus.ACTIVE, AlertStatus.ACKNOWLEDGED);
 
+    /**
+     * Biên trễ (hysteresis) để tự đóng cảnh báo: số đo phải về phía an toàn cách ngưỡng ít nhất 10% ngưỡng,
+     * để giá trị dao động quanh ngưỡng không đóng rồi mở lại (và đẩy thông báo) liên tục.
+     */
+    static final double RESOLVE_MARGIN_RATIO = 0.1;
+
     private final AlertRuleRepository alertRuleRepository;
     private final AlertRepository alertRepository;
     private final StationRepository stationRepository;
@@ -128,6 +134,12 @@ public class AlertService {
                 case "==" -> triggered = val == thresh;
             }
 
+            OffsetDateTime recordedAt = measurement.getRecordedAt() != null ? measurement.getRecordedAt() : OffsetDateTime.now();
+            if (!triggered && cleared(rule.getOperator(), val, thresh)) {
+                resolveOpenAlerts(rule, recordedAt);
+                continue;
+            }
+
             // Rule đang có cảnh báo chưa xử lý (ACTIVE/ACKNOWLEDGED) thì không tạo thêm (tránh spam mỗi lần đo)
             if (triggered && !alertRepository.existsByRuleIdAndStatusIn(rule.getId(), OPEN_STATUSES)) {
                 Alert alert = Alert.builder()
@@ -138,7 +150,7 @@ public class AlertService {
                         .threshold(thresh)
                         .severity(rule.getSeverity())
                         .status(AlertStatus.ACTIVE)
-                        .triggeredAt(measurement.getRecordedAt() != null ? measurement.getRecordedAt() : OffsetDateTime.now())
+                        .triggeredAt(recordedAt)
                         .build();
 
                 Alert saved = alertRepository.save(alert);
@@ -146,6 +158,30 @@ public class AlertService {
                 eventPublisher.publishEvent(new AlertCreatedEvent(saved.getId(), rule.getStation().getId(), rule.getStation().getName(),
                         saved.getMetricType(), rule.getOperator(), val, thresh, saved.getSeverity()));
             }
+        }
+    }
+
+    /** Số đo đã về hẳn phía an toàn của ngưỡng (có biên trễ); "==" không có phía an toàn rõ nên chỉ cần khác ngưỡng */
+    static boolean cleared(String operator, double val, double thresh) {
+        double margin = Math.abs(thresh) * RESOLVE_MARGIN_RATIO;
+        return switch (operator) {
+            case ">", ">=" -> val <= thresh - margin;
+            case "<", "<=" -> val >= thresh + margin;
+            case "==" -> val != thresh;
+            default -> false;
+        };
+    }
+
+    /**
+     * Đóng cảnh báo còn mở của rule khi số đo đã an toàn. Chỉ xét số đo sau lúc cảnh báo kích hoạt,
+     * để một số đo cũ về muộn không đóng cảnh báo mới hơn nó.
+     */
+    private void resolveOpenAlerts(AlertRule rule, OffsetDateTime recordedAt) {
+        for (Alert alert : alertRepository.findByRuleIdAndStatusIn(rule.getId(), OPEN_STATUSES)) {
+            if (alert.getTriggeredAt() != null && !recordedAt.isAfter(alert.getTriggeredAt())) continue;
+            alert.setStatus(AlertStatus.RESOLVED);
+            alert.setResolvedAt(recordedAt);
+            alertRepository.save(alert);
         }
     }
 

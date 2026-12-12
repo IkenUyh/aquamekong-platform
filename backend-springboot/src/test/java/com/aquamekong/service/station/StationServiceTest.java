@@ -50,4 +50,14 @@ class StationServiceTest {
         assertThat(dto.getMetricTypes()).containsExactly("salinity", "water_level");
         assertThat(dto.getLastMeasuredAt()).isEqualTo(today);
     }
+
+    @Test
+    void currentMeasurementsDropsSalinityThatStoppedReporting() {
+        OffsetDateTime now = OffsetDateTime.now();
+        Measurement oldSalinity = measurement("salinity", 0.3, now.minusDays(10));
+        Measurement level = measurement("water_level", 1.2, now);
+
+        assertThat(StationService.currentMeasurements(List.of(oldSalinity, level))).containsExactly(level);
+        assertThat(StationService.currentMeasurements(List.of())).isEmpty();
+    }
 }

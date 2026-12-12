@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -18,7 +18,8 @@ import { formatDay, formatFullDate, formatMeasuredAt, formatSalinity, isReportin
 import { Disclaimer } from '../components/Disclaimer';
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const HORIZONS = [7, 14];
+// Mô hình (ST-GNN, mô hình rủi ro) chỉ dự báo tới ngày +7, nên trang không cho chọn khung dài hơn
+const FORECAST_DAYS = 7;
 const ALL = '';
 
 const dayLabel = (iso: string) => ({ weekday: WEEKDAYS[new Date(`${iso}T00:00:00`).getDay()], label: formatDay(iso) });
@@ -201,7 +202,7 @@ export function ForecastPage() {
   const queryClient = useQueryClient();
   const { data: stations = [] } = useStationsList();
 
-  const [days, setDays] = useState(7);
+  const days = FORECAST_DAYS;
   const [province, setProvince] = useState(ALL);
   // null = chưa chọn tay -> mặc định tất cả trạm
   const [picked, setPicked] = useState<number[] | null>(null);
@@ -221,12 +222,17 @@ export function ForecastPage() {
   const selectedIds = picked ?? visibleStations.map((s) => s.id);
   const selected = visibleStations.filter((s) => selectedIds.includes(s.id));
 
+  // Lượt mới nhất của mọi trạm trong 1 request; từng trạm chỉ gọi mạng khi phải chạy lại mô hình
+  const latest = useQuery({ queryKey: ['forecast', 'latest'], queryFn: forecastApi.getLatestAll, staleTime: 10 * 60_000 });
   const results = useQueries({
     queries: selected.map((s) => ({
       queryKey: forecastQueryKey(s.id, days),
-      queryFn: () => forecastApi.getOrPredict(s.id, days),
-      // Trạm mất tín hiệu không dự báo (ml-service cũng từ chối): không lấy lượt dự báo cũ đã lưu
-      enabled: isReporting(s.lastMeasuredAt),
+      queryFn: () => latest.data
+        ? forecastApi.resolveLatest(s.id, latest.data[s.id] ?? [], days)
+        : forecastApi.getOrPredict(s.id, days),
+      // Trạm mất tín hiệu không dự báo (ml-service cũng từ chối): không lấy lượt dự báo cũ đã lưu.
+      // Chờ request gộp xong (lỗi thì mới gọi riêng từng trạm)
+      enabled: isReporting(s.lastMeasuredAt) && !latest.isPending,
       staleTime: 10 * 60_000,
     })),
   });
@@ -235,7 +241,7 @@ export function ForecastPage() {
     return {
       station,
       forecasts: silent ? [] : results[i]?.data ?? [],
-      isLoading: !silent && (results[i]?.isLoading ?? true),
+      isLoading: !silent && (latest.isPending || (results[i]?.isLoading ?? true)),
       isError: !silent && (results[i]?.isError ?? false),
       silentSince: silent ? station.lastMeasuredAt ?? null : null,
     };
@@ -296,10 +302,9 @@ export function ForecastPage() {
 
           <div className="space-y-4 border-b border-gray-100 pb-6">
             <div>
-              <label htmlFor="forecast-days" className="field-label">Thời gian dự báo</label>
-              <select id="forecast-days" value={days} onChange={(e) => { setDays(Number(e.target.value)); setSelectedDay(0); }} className={selectClass}>
-                {HORIZONS.map((d) => <option key={d} value={d}>{d} ngày tới</option>)}
-              </select>
+              <p className="field-label">Thời gian dự báo</p>
+              <p className="text-sm text-gray-700">{days} ngày tới</p>
+              <p className="mt-1 text-[11px] text-gray-400">Mô hình hiện chỉ dự báo tối đa {days} ngày.</p>
             </div>
 
             <div>

@@ -8,3 +8,8 @@ export function activeSince(alert: AlertDto, since: number): boolean {
   if (alert.status !== 'RESOLVED') return true;
   return new Date(alert.resolvedAt ?? alert.createdAt).getTime() >= since;
 }
+
+/** Cảnh báo bắt đầu (kích hoạt) từ `since` (ms) trở đi: lọc chặt theo ngày bắt đầu, bỏ cả cảnh báo cũ còn mở */
+export function startedSince(alert: AlertDto, since: number): boolean {
+  return new Date(alert.createdAt).getTime() >= since;
+}

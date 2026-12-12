@@ -197,10 +197,7 @@ public class StationService {
                     .max(Comparator.naturalOrder())
                     .orElseThrow();
             builder.lastMeasuredAt(newest);
-            // Chỉ số trạm đã ngừng đo (vd. lưu lượng chỉ có trong bộ dữ liệu cũ, RYNAN không đo) không phải "số đo mới nhất"
-            measurements = measurements.stream()
-                    .filter(m -> !m.getRecordedAt().isBefore(newest.minus(STALE_METRIC_AGE)))
-                    .toList();
+            measurements = currentMeasurements(measurements);
             builder.metricTypes(measurements.stream().map(Measurement::getMetricType).distinct().sorted().toList());
             for (Measurement m : measurements) {
                 if ("SALINITY".equalsIgnoreCase(m.getMetricType())) {
@@ -242,6 +239,22 @@ public class StationService {
                         .build())
                 .properties(properties)
                 .build();
+    }
+
+    /**
+     * Số đo mới nhất (mỗi chỉ số một dòng) của MỘT trạm, bỏ chỉ số đã ngừng đo: cũ hơn số đo mới nhất của trạm quá
+     * STALE_METRIC_AGE (vd. lưu lượng chỉ có trong bộ dữ liệu cũ, RYNAN không đo). Báo cáo dùng chung quy tắc này,
+     * để một trạm hiện "—" ở danh sách trạm không bị đếm vào mức mặn nào.
+     */
+    public static List<Measurement> currentMeasurements(List<Measurement> latestOfStation) {
+        if (latestOfStation == null || latestOfStation.isEmpty()) return List.of();
+        OffsetDateTime newest = latestOfStation.stream()
+                .map(Measurement::getRecordedAt)
+                .max(Comparator.naturalOrder())
+                .orElseThrow();
+        return latestOfStation.stream()
+                .filter(m -> !m.getRecordedAt().isBefore(newest.minus(STALE_METRIC_AGE)))
+                .toList();
     }
 
     public static String classifySalinity(Double salinity) {

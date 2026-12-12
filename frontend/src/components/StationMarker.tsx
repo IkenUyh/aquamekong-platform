@@ -5,7 +5,7 @@ import type { GeoJsonFeature } from '../types';
 import {
   classifySalinity, formatMeasuredAt, formatNumber, formatSalinity, riverOf, SALINITY_CLASS_COLORS, SALINITY_CLASS_SHORT_LABELS, type SalinityClass,
 } from '../utils/salinity';
-import { METRIC_SCALES, type ColorMetric } from '../utils/metricScales';
+import { markerZIndex, METRIC_SCALES, type ColorMetric } from '../utils/metricScales';
 
 interface StationMarkerProps {
   feature: GeoJsonFeature;
@@ -15,6 +15,21 @@ interface StationMarkerProps {
   metric: ColorMetric;
   /** Hiện tên trạm ngay trên marker (khi phóng to đủ gần) */
   showName: boolean;
+  /**
+   * Zoom xa (cả vùng): trạm mặn thấp / chưa có số chỉ là chấm màu, số hiện khi rê chuột, để nhãn của trạm
+   * vượt hoặc gần ngưỡng không bị hàng chục nhãn trạm an toàn đè lên.
+   */
+  compact?: boolean;
+}
+
+function createDotIcon(color: string): L.DivIcon {
+  return L.divIcon({
+    className: 'station-marker',
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+    html: `<div style="position:absolute;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:50%;
+      background:${color};border:2px solid white;box-shadow:0 0 0 1px rgba(0,0,0,0.25);cursor:pointer"></div>`,
+  });
 }
 
 const escapeHtml = (text: string) =>
@@ -51,7 +66,7 @@ function createStationIcon(name: string, valueText: string, color: string, isSel
   });
 }
 
-export function StationMarker({ feature, isSelected, onClick, metric, showName }: StationMarkerProps) {
+export function StationMarker({ feature, isSelected, onClick, metric, showName, compact = false }: StationMarkerProps) {
   const { geometry, properties } = feature;
   const [lng, lat] = geometry.coordinates;
   // Phân loại từ giá trị (cùng thang với chú giải), không phụ thuộc salinityLevel do backend gửi
@@ -60,19 +75,20 @@ export function StationMarker({ feature, isSelected, onClick, metric, showName }
   const value = scale.value(properties);
   const valueText = value == null ? '—' : `${formatNumber(value, scale.digits, true)} ${scale.unit}`;
   const bin = scale.binOf(value);
-  // Trạm sát nhau thì nhãn đè lên nhau: mức cao hơn nằm trên (bins xếp từ cao xuống thấp, "chưa có dữ liệu" cuối).
-  // Bước 100 lớn hơn chênh lệch toạ độ y (Leaflet xếp theo y) giữa hai marker đang đè nhau.
+  // Trạm sát nhau thì nhãn đè lên nhau: mức cao hơn nằm trên (bins xếp từ cao xuống thấp, "chưa có dữ liệu" cuối),
+  // trong cùng mức thì giá trị lớn hơn nằm trên. Các bậc cách nhau xa hơn chênh lệch toạ độ y (Leaflet cộng y vào z).
   const rank = scale.bins.length - scale.bins.findIndex((b) => b.key === bin.key);
+  const asDot = compact && !isSelected && metric === 'salinity' && (bin.key === 'LOW' || bin.key === 'UNKNOWN');
 
   return (
     <Marker
       position={[lat, lng]}
-      icon={createStationIcon(properties.name, valueText, bin.color, isSelected, showName)}
+      icon={asDot ? createDotIcon(bin.color) : createStationIcon(properties.name, valueText, bin.color, isSelected, showName)}
       eventHandlers={{ click: onClick }}
-      zIndexOffset={isSelected ? 10000 : rank * 100}
+      zIndexOffset={markerZIndex(rank, value, isSelected)}
     >
       {!isSelected && !showName && (
-        <Tooltip direction="top" offset={[0, -12]}>{properties.name}</Tooltip>
+        <Tooltip direction="top" offset={[0, -12]}>{asDot ? `${properties.name}: ${valueText}` : properties.name}</Tooltip>
       )}
       <Popup>
         <div className="min-w-[220px]">

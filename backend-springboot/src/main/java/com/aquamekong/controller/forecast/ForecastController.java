@@ -64,6 +64,13 @@ public class ForecastController {
         return ResponseEntity.ok(forecastService.getForecastsByStationId(stationId));
     }
 
+    @GetMapping("/latest")
+    @Operation(summary = "Lượt dự báo mới nhất của mọi trạm",
+            description = "Một request cho cả vùng, theo stationId; trạm chưa có dự báo không có trong kết quả")
+    public ResponseEntity<Map<Long, List<SalinityForecastDto>>> getLatestForecasts() {
+        return ResponseEntity.ok(forecastService.getLatestForecastsByStation());
+    }
+
     @GetMapping("/run/{runId}")
     @Operation(summary = "Kết quả dự báo theo đợt chạy (runId)")
     public ResponseEntity<List<SalinityForecastDto>> getForecastsByRunId(@PathVariable Long runId) {
