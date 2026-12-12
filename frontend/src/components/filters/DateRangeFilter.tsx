@@ -11,12 +11,15 @@ interface DateRangeFilterProps {
 
 export function DateRangeFilter({ startDate, endDate, onChange }: DateRangeFilterProps) {
   return (
-    <div className="space-y-2">
-      <label className="text-xs font-semibold text-gray-500">
+    <fieldset className="space-y-2">
+      <legend className="text-xs font-semibold text-gray-500">
         Khoảng thời gian
-      </label>
+      </legend>
       <div className="flex items-center gap-2">
+        <label htmlFor="map-range-from" className="sr-only">Từ ngày</label>
         <DatePicker
+          id="map-range-from"
+          name="from"
           selected={startDate}
           onChange={(date: Date | null) => date && onChange(date, endDate)}
           selectsStart
@@ -30,8 +33,11 @@ export function DateRangeFilter({ startDate, endDate, onChange }: DateRangeFilte
           className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2
                      text-sm text-gray-700 focus:ring-2 focus:ring-primary-300 focus:border-primary-400"
         />
-        <span className="text-gray-400 text-sm">→</span>
+        <span className="text-gray-400 text-sm" aria-hidden="true">→</span>
+        <label htmlFor="map-range-to" className="sr-only">Đến ngày</label>
         <DatePicker
+          id="map-range-to"
+          name="to"
           selected={endDate}
           onChange={(date: Date | null) => date && onChange(startDate, date)}
           selectsEnd
@@ -47,6 +53,6 @@ export function DateRangeFilter({ startDate, endDate, onChange }: DateRangeFilte
                      text-sm text-gray-700 focus:ring-2 focus:ring-primary-300 focus:border-primary-400"
         />
       </div>
-    </div>
+    </fieldset>
   );
 }

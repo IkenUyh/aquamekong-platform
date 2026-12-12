@@ -297,14 +297,14 @@ export function ForecastPage() {
           <div className="space-y-4 border-b border-gray-100 pb-6">
             <div>
               <label htmlFor="forecast-days" className="field-label">Thời gian dự báo</label>
-              <select id="forecast-days" value={days} onChange={(e) => { setDays(Number(e.target.value)); setSelectedDay(0); }} className={selectClass}>
+              <select id="forecast-days" name="days" value={days} onChange={(e) => { setDays(Number(e.target.value)); setSelectedDay(0); }} className={selectClass}>
                 {HORIZONS.map((d) => <option key={d} value={d}>{d} ngày tới</option>)}
               </select>
             </div>
 
             <div>
               <label htmlFor="forecast-province" className="field-label">Tỉnh/Thành phố</label>
-              <select id="forecast-province" value={province} onChange={(e) => { setProvince(e.target.value); setPicked(null); }} className={selectClass}>
+              <select id="forecast-province" name="province" value={province} onChange={(e) => { setProvince(e.target.value); setPicked(null); }} className={selectClass}>
                 <option value={ALL}>Tất cả</option>
                 {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
@@ -319,6 +319,8 @@ export function ForecastPage() {
                   <label key={s.id} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                     <input
                       type="checkbox"
+                      name="station"
+                      value={s.id}
                       className="rounded border-gray-300 text-primary-500 focus:ring-primary-500"
                       checked={selectedIds.includes(s.id)}
                       onChange={() => togglePicked(s.id)}

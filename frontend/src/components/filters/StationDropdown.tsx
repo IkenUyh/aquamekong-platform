@@ -42,7 +42,9 @@ export function StationDropdown({ stations, selectedId, onChange }: StationDropd
             {/* Search */}
             <div className="p-2 border-b border-gray-100">
               <input
-                type="text"
+                type="search"
+                name="station-search"
+                aria-label="Tìm trạm"
                 placeholder="Tìm trạm..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}

@@ -128,7 +128,7 @@ export function EarlyWarningCard({ evaluation }: { evaluation: EarlyWarningEvalu
         <p className="text-sm font-semibold text-gray-900">Cảnh báo sớm trên các mùa khô đã qua</p>
         <label className="flex items-center gap-2">
           <span className="sr-only">Ngưỡng</span>
-          <select className="field w-auto py-1 text-xs" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))}>
+          <select id="early-warning-threshold" name="threshold" className="field w-auto py-1 text-xs" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))}>
             {thresholds.map((t) => <option key={t} value={t}>{thresholdLabel(t, crops)}</option>)}
           </select>
         </label>
