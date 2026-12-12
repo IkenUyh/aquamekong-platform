@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "401406687566",
+    "project_id": "aquamekong-b6b1b",
+    "storage_bucket": "aquamekong-b6b1b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:401406687566:android:975eb61347995abfc8861f",
+        "android_client_info": {
+          "package_name": "vn.aquamekong.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_N6fhnXKlBHOjKthSTXxsBY_R75jzieY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
