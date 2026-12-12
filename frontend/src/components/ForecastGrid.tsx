@@ -4,6 +4,7 @@ import type { SalinityForecast, Station } from '../types';
 import {
   classifyAgainstThreshold, classifySalinity, formatDay, formatMeasuredAt, formatNumber, formatSalinity, SALINITY_THRESHOLD,
 } from '../utils/salinity';
+import { provinceLabel } from '../utils/province';
 
 export interface StationForecast {
   station: Station;
@@ -121,7 +122,7 @@ export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, 
                           : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />}
                         <span>
                           <span className="block font-medium text-gray-900 leading-snug">{station.name}</span>
-                          {station.province && <span className="block text-xs text-gray-500">{station.province}</span>}
+                          {station.province && <span className="block text-xs text-gray-500">{provinceLabel(station.name, station.province)}</span>}
                           {isNew && <span className="block text-xs text-gray-400">Trạm mới lắp</span>}
                         </span>
                       </button>

@@ -5,6 +5,7 @@ import { dayLabel } from './actionPlan';
 import { farmerDayLabel, farmerVerdict } from './farmerMode';
 import { FERTILIZER_DISCLAIMER } from './fertilizerPlan';
 import { formatDay, formatMeasuredAt, formatNumber } from './salinity';
+import { provinceLabel } from './province';
 
 const WIDTH = 1080;
 const PADDING_X = 48;
@@ -367,7 +368,7 @@ export async function renderBulletinPng(bulletin: BulletinDto, shareUrl?: string
 
     ctx.fillStyle = '#0f3d5e';
     ctx.font = fontSpec(36, 700);
-    const stationTitle = station.province ? `Trạm ${station.stationName} (${station.province})` : `Trạm ${station.stationName}`;
+    const stationTitle = station.province ? `Trạm ${station.stationName} (${provinceLabel(station.stationName, station.province)})` : `Trạm ${station.stationName}`;
     ctx.fillText(stationTitle, innerX, cy);
     cy += 46;
 
