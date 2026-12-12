@@ -78,7 +78,7 @@ public class FcmSender {
                     "token", token,
                     "notification", Map.of("title", message.title(), "body", message.body()),
                     "data", Map.of("url", message.url()),
-                    "android", Map.of("priority", "HIGH")));
+                    "android", android(message.sound())));
             return restClient.post()
                     .uri("https://fcm.googleapis.com/v1/projects/{project}/messages:send", account.projectId())
                     .header("Authorization", "Bearer " + accessToken())
@@ -99,6 +99,13 @@ public class FcmSender {
             log.warn("Không gửi được FCM: {}", e.getMessage());
             return PushResult.FAILED;
         }
+    }
+
+    /** Có giọng đọc: gửi vào channel của giọng đó (Android 8+), sound cho máy cũ hơn đọc file res/raw cùng tên */
+    static Map<String, Object> android(PushSound sound) {
+        if (sound == null) return Map.of("priority", "HIGH");
+        return Map.of("priority", "HIGH",
+                "notification", Map.of("channel_id", sound.channelId(), "sound", sound.channelId()));
     }
 
     synchronized String accessToken() {

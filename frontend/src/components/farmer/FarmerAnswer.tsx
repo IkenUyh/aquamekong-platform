@@ -1,5 +1,7 @@
 import React from 'react';
-import { CircleCheck, CircleHelp, OctagonX, Square, TriangleAlert, Volume2, type LucideIcon } from 'lucide-react';
+import {
+  ChevronRight, CircleCheck, CircleHelp, OctagonX, Square, TriangleAlert, Volume2, type LucideIcon,
+} from 'lucide-react';
 import type { Crop } from '../../api/cropApi';
 import { apiErrorMessage } from '../../api/client';
 import type { FieldPlan } from '../../api/fieldApi';
@@ -12,6 +14,7 @@ import { formatMeasuredAt, formatNumber, isReporting } from '../../utils/salinit
 import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { planSpeech } from '../../utils/speech';
 import { Disclaimer } from '../Disclaimer';
+import { CropImage } from '../fields/CropImage';
 
 const VERDICT_ICON: Record<ReturnType<typeof farmerVerdict>['icon'], LucideIcon> = {
   ok: CircleCheck,
@@ -48,32 +51,56 @@ function ReadAloud({ plan }: { plan: FieldPlan }) {
   );
 }
 
+/** Một dòng lựa chọn bấm được: nhãn nhỏ, giá trị đậm, "Đổi" ở cuối (cả dòng là nút, cao ≥ 56px) */
+function ChoiceRow({ label, value, media, onClick }: {
+  label: string; value: string; media?: React.ReactNode; onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-label={`Đổi ${label.toLowerCase()}, đang chọn ${value}`}
+      className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-150 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+      {media}
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg leading-tight text-gray-600">{label}</span>
+        <span className="block truncate text-xl font-semibold text-gray-900">{value}</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center text-lg font-semibold text-primary">
+        Đổi<ChevronRight className="h-5 w-5" aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
 /**
  * Màn hình trả lời của chế độ Nông dân: thẻ lớn "Lấy nước được / Cẩn thận / Không lấy nước sông / Chưa có số mới"
- * (chữ + biểu tượng, không chỉ màu), câu trả lời của backend, việc cần làm theo ngày, 8 ô ngày, đọc to.
+ * (chữ + biểu tượng, không chỉ màu), câu trả lời của backend, việc cần làm theo ngày, 8 ô ngày, đọc to. Trạm và cây
+ * đang chọn nằm ngay dưới tiêu đề, mỗi thứ đổi được bằng một lần bấm.
  */
-export function FarmerAnswer({ plan, isLoading, error, crop, station, title, updatedAt, onChange, onRetry }: {
+export function FarmerAnswer({
+  plan, isLoading, error, crop, station, fieldName, updatedAt, onChangeStation, onChangeCrop, onRetry,
+}: {
   plan: FieldPlan | null | undefined;
   isLoading: boolean;
   error: unknown;
   crop: Crop | undefined;
   station: Station | undefined;
-  /** "Lúa · trạm Mỹ Tho" hoặc tên ruộng */
-  title: string;
+  /** Đang dùng ruộng đã khai */
+  fieldName?: string;
   updatedAt: number;
-  onChange: () => void;
+  onChangeStation: () => void;
+  onChangeCrop: () => void;
   onRetry: () => void;
 }) {
-  const changeButton = (
-    <button type="button" onClick={onChange} className={`${BIG_BUTTON} border-2 border-gray-300 bg-white text-gray-900`}>
-      Đổi trạm/cây
-    </button>
-  );
-
   const header = (
-    <div>
-      <h1 className="text-2xl font-bold text-gray-900">Tuần này lấy nước được không?</h1>
-      <p className="mt-1 text-lg text-gray-700">{title}</p>
+    <div className="space-y-3">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 text-balance">Tuần này lấy nước được không?</h1>
+        {fieldName && <p className="mt-1 text-lg text-gray-700">Ruộng {fieldName}</p>}
+      </div>
+      <div className="divide-y-2 divide-gray-100 overflow-hidden rounded-xl border-2 border-gray-200 bg-white">
+        <ChoiceRow label="Trạm" value={station?.name ?? 'Đang tải...'} onClick={onChangeStation} />
+        <ChoiceRow label="Cây trồng / vật nuôi" value={crop?.name ?? 'Đang tải...'} onClick={onChangeCrop}
+          media={crop && <CropImage code={crop.code} name={crop.name} className="h-11 w-11 shrink-0 rounded-lg text-lg outline outline-1 -outline-offset-1 outline-black/10" />} />
+      </div>
     </div>
   );
 
@@ -95,12 +122,9 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
             ? <p>Chưa lấy được kế hoạch: {apiErrorMessage(error, 'mất kết nối tới máy chủ.')}</p>
             : <p>Chưa lập được kế hoạch cho {crop ? crop.name.toLowerCase() : 'cây này'} hôm nay: giai đoạn hiện tại chưa có ngưỡng mặn.</p>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {error != null && (
-            <button type="button" onClick={onRetry} className={`${BIG_BUTTON} bg-primary text-white`}>Thử lại</button>
-          )}
-          {changeButton}
-        </div>
+        {error != null && (
+          <button type="button" onClick={onRetry} className={`${BIG_BUTTON} w-full bg-primary text-white sm:w-auto`}>Thử lại</button>
+        )}
       </section>
     );
   }
@@ -123,10 +147,7 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
       </div>
       <p className="text-xl font-medium leading-relaxed text-gray-900 num">{plan.headline}</p>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <ReadAloud plan={plan} />
-        {changeButton}
-      </div>
+      <ReadAloud plan={plan} />
 
       {(groups.length > 0 || takeWater) && (
         <div className="space-y-3">

@@ -14,6 +14,7 @@ import com.aquamekong.repository.user.StationWatchRepository;
 import com.aquamekong.service.forecast.ForecastsRefreshedEvent;
 import com.aquamekong.service.partner.PartnerWebhookDispatcher;
 import com.aquamekong.service.push.PushMessage;
+import com.aquamekong.service.push.PushSound;
 import com.aquamekong.service.push.PushService;
 import com.aquamekong.service.watch.StationWatchService.StationSnapshot;
 import lombok.extern.slf4j.Slf4j;
@@ -175,7 +176,9 @@ public class StationWatchJob {
                 && changes.stream().allMatch(k -> k.startsWith(ActionPlan.FERT_DELAY + ":"));
         String title = (onlyFertilizerDelay ? "Lịch bón phân đổi: " : "Kế hoạch nước đổi: ")
                 + watch.getFieldProfile().getName();
-        return new PushMessage(title, body, "/fields", "watch-" + watch.getId());
+        // Chỉ dời lịch bón phân thì không đọc "kế hoạch lấy nước vừa thay đổi"
+        return new PushMessage(title, body, "/fields", "watch-" + watch.getId(),
+                onlyFertilizerDelay ? null : PushSound.KE_HOACH_DOI);
     }
 
     /**
@@ -207,10 +210,11 @@ public class StationWatchJob {
             if (min != null) {
                 return new PushMessage("Độ mặn đã ổn định: " + station,
                         "Số đo mới nhất và dự báo 7 ngày tới đều trong khoảng " + number(min) + "–" + limit + ".",
-                        "/forecast", tag);
+                        "/forecast", tag, PushSound.MAN_THAP);
             }
             return new PushMessage("Độ mặn đã giảm: " + station,
-                    "Số đo mới nhất và dự báo 7 ngày tới đều dưới ngưỡng " + limit + ", có thể lấy nước.", "/forecast", tag);
+                    "Số đo mới nhất và dự báo 7 ngày tới đều dưới ngưỡng " + limit + ", có thể lấy nước.", "/forecast", tag,
+                    PushSound.MAN_THAP);
         }
         List<String> parts = new ArrayList<>();
         boolean measuredLow = min != null && outlook.latestSalinity() != null && outlook.latestSalinity() < min;
@@ -241,7 +245,8 @@ public class StationWatchJob {
                     + " (có thể lên tới " + number(outlook.riskMax()) + "‰). Nên trữ nước ngọt trước ngày này.");
         }
         String title = measured || outlook.firstExceedDate() != null ? "Cảnh báo mặn: " : "Nguy cơ mặn: ";
-        return new PushMessage(title + station, String.join(" ", parts), "/forecast", tag);
+        return new PushMessage(title + station, String.join(" ", parts), "/forecast", tag,
+                measured ? PushSound.CANH_BAO_MAN : PushSound.NGUY_CO_MAN);
     }
 
     private static String number(double value) {

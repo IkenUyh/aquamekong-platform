@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FarmerAnswer } from '../components/farmer/FarmerAnswer';
-import { FarmerSetup } from '../components/farmer/FarmerSetup';
+import { FarmerSetup, type FarmerSetupStep } from '../components/farmer/FarmerSetup';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../contexts/AuthContext';
 import { useCrops } from '../hooks/useCrops';
@@ -18,7 +18,8 @@ import { BIG_BUTTON } from '../utils/farmerMode';
 export function FarmerPage() {
   const { user } = useAuth();
   const { choice, setChoice, setOn } = useFarmerMode();
-  const [editing, setEditing] = useState(false);
+  /** Đổi trạm hoặc cây từ màn hình trả lời */
+  const [editing, setEditing] = useState<Exclude<FarmerSetupStep, 'schedule'> | null>(null);
   const navigate = useNavigate();
   const { data: stations = [] } = useStationsList();
   const { data: crops = [] } = useCrops();
@@ -39,9 +40,10 @@ export function FarmerPage() {
   const crop = crops.find((c) => c.code === choice?.cropCode);
   const station = stations.find((s) => s.id === choice?.stationId);
   const field = fieldId == null ? undefined : allFields.find((f) => f.id === fieldId);
-  const title = field
-    ? `${field.name} · ${field.cropName} · trạm ${field.stationName}`
-    : [crop?.name, station && `trạm ${station.name}`].filter(Boolean).join(' · ');
+  const edit = (what: Exclude<FarmerSetupStep, 'schedule'>) => {
+    setEditing(what);
+    window.scrollTo?.(0, 0);
+  };
 
   const leave = () => {
     setOn(false);
@@ -66,13 +68,14 @@ export function FarmerPage() {
           </div>
         )}
         {!choice || editing ? (
-          <FarmerSetup stations={stations} crops={crops} fields={myFields} initial={choice}
-            onDone={(c) => { setChoice(c); setEditing(false); window.scrollTo?.(0, 0); }}
-            onCancel={choice ? () => setEditing(false) : undefined} />
+          <FarmerSetup key={editing ?? 'first'} stations={stations} crops={crops} fields={myFields} initial={choice}
+            start={editing ?? undefined}
+            onDone={(c) => { setChoice(c); setEditing(null); window.scrollTo?.(0, 0); }}
+            onCancel={choice ? () => setEditing(null) : undefined} />
         ) : (
           <FarmerAnswer plan={q.data} isLoading={q.isLoading} error={q.error} crop={crop} station={station}
-            title={title} updatedAt={q.dataUpdatedAt}
-            onChange={() => { setEditing(true); window.scrollTo?.(0, 0); }}
+            fieldName={field?.name} updatedAt={q.dataUpdatedAt}
+            onChangeStation={() => edit('station')} onChangeCrop={() => edit('crop')}
             onRetry={() => { void q.refetch(); }} />
         )}
       </main>

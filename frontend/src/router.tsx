@@ -31,14 +31,18 @@ function PageFallback() {
 
 const page = (element: React.ReactNode) => <Suspense fallback={<PageFallback />}>{element}</Suspense>;
 
-/** Trang chủ: bật chế độ Nông dân thì vào thẳng màn hình "Tuần này lấy nước được không?" */
+/**
+ * Trang chủ: bật chế độ Nông dân thì vào thẳng màn hình "Tuần này lấy nước được không?", không chờ /auth/config
+ * (trang Nông dân công khai). Tắt thì là trang Tổng quan, như các trang dữ liệu khác.
+ */
 function Home() {
   const { on } = useFarmerMode();
-  return on ? <Navigate to="/nong-dan" replace /> : page(<OverviewPage />);
+  return on ? <Navigate to="/nong-dan" replace /> : <RequireAuth allowPublic>{page(<OverviewPage />)}</RequireAuth>;
 }
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage />, errorElement: <RouteError /> },
+  { path: '/', element: <Home />, errorElement: <RouteError /> },
   { path: '/register', element: page(<RegisterPage />), errorElement: <RouteError /> },
   // Hồ sơ ruộng dùng chung: không cần đăng nhập, kể cả khi tắt xem công khai (PUBLIC_READ_ENABLED=false)
   { path: '/fields', element: page(<FieldsPage />), errorElement: <RouteError /> },
@@ -54,7 +58,6 @@ export const router = createBrowserRouter([
     element: <RequireAuth allowPublic />,
     errorElement: <RouteError />,
     children: [
-      { path: '/',          element: <Home /> },
       { path: '/map',       element: page(<MapPage />) },
       { path: '/stations',  element: page(<StationsPage />) },
       { path: '/forecast',  element: page(<ForecastPage />) },

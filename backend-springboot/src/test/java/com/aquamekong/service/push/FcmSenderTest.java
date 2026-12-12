@@ -62,6 +62,26 @@ class FcmSenderTest {
     }
 
     @Test
+    void soundGoesToItsAndroidChannel() {
+        server.expect(requestTo(TOKEN_URI))
+                .andRespond(withSuccess("{\"access_token\":\"ya29.test\",\"expires_in\":3599}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(SEND_URL))
+                .andExpect(jsonPath("$.message.android.priority").value("HIGH"))
+                .andExpect(jsonPath("$.message.android.notification.channel_id").value("canh_bao_man"))
+                .andExpect(jsonPath("$.message.android.notification.sound").value("canh_bao_man"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        PushMessage withSound = new PushMessage(MESSAGE.title(), MESSAGE.body(), MESSAGE.url(), MESSAGE.tag(), PushSound.CANH_BAO_MAN);
+        assertThat(sender.send("device-token-123456789", withSound)).isEqualTo(PushResult.SENT);
+        server.verify();
+    }
+
+    @Test
+    void withoutSoundTheDefaultChannelIsUsed() {
+        assertThat(FcmSender.android(null)).isEqualTo(Map.of("priority", "HIGH"));
+    }
+
+    @Test
     void goneWhenTokenUnregistered() {
         server.expect(requestTo(TOKEN_URI))
                 .andRespond(withSuccess("{\"access_token\":\"ya29.test\",\"expires_in\":3599}", MediaType.APPLICATION_JSON));

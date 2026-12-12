@@ -55,9 +55,32 @@ export async function disablePush(): Promise<void> {
   await subscription.unsubscribe();
 }
 
+/**
+ * Kênh thông báo Android có giọng đọc riêng, id trùng tên file trong android/app/src/main/res/raw và trùng
+ * PushSound ở backend. Android 8 trở lên khoá âm thanh vào kênh lúc tạo: đổi file .ogg thì phải đổi cả id.
+ */
+export const SOUND_CHANNELS = [
+  { id: 'canh_bao_man', name: 'Cảnh báo mặn', description: 'Nước sông đang mặn quá ngưỡng của cây', importance: 5 },
+  { id: 'nguy_co_man', name: 'Nguy cơ mặn', description: 'Vài ngày tới nước sông có thể mặn', importance: 4 },
+  { id: 'man_thap', name: 'Nước ngọt lại', description: 'Độ mặn đã giảm, lấy nước được', importance: 4 },
+  { id: 'ke_hoach_doi', name: 'Kế hoạch nước đổi', description: 'Kế hoạch lấy nước của ruộng vừa thay đổi', importance: 4 },
+] as const;
+
+/** Tạo (hoặc cập nhật tên) các kênh có giọng đọc. Gọi lại nhiều lần không sao. */
+export async function createSoundChannels(): Promise<void> {
+  if (!isNativeApp) return;
+  await Promise.all(
+    SOUND_CHANNELS.map((c) =>
+      PushNotifications.createChannel({ ...c, sound: `${c.id}.ogg`, visibility: 1, vibration: true }),
+    ),
+  );
+}
+
 /** App điện thoại: bấm vào thông báo thì mở trang tương ứng (mặc định /alerts). Gọi một lần lúc khởi động. */
 export function openPageOnNotificationTap(navigate: (url: string) => void) {
   if (!isNativeApp) return;
+  // Kênh phải có trước khi thông báo đầu tiên về, kể cả khi người dùng đã bật thông báo từ bản app cũ
+  createSoundChannels().catch(() => undefined);
   void PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
     const url = action.notification.data?.url;
     navigate(typeof url === 'string' && url.startsWith('/') ? url : '/alerts');
@@ -91,6 +114,7 @@ async function enableNative(): Promise<PushDeviceState> {
   }
   if (receive !== 'granted') return receive === 'denied' ? 'denied' : 'off';
 
+  await createSoundChannels().catch(() => undefined);
   const token = await registerFcmToken();
   await pushApi.subscribe({ channel: 'FCM', endpoint: token });
   writeFcmToken(token);
