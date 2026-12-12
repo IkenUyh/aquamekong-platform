@@ -34,17 +34,14 @@ public class OpenApiConfig {
                         .title("AquaMekong API")
                         .description("API hệ thống Giám sát & Dự báo Thủy văn / Xâm nhập mặn ĐBSCL")
                         .version("1.0.0")
-                        .contact(new Contact()
-                                .name("AquaMekong Team")
-                                .email("dev@aquamekong.vn"))
+                        // Không ghi email: nhóm chưa có hộp thư trên tên miền riêng
+                        .contact(new Contact().name("AquaMekong Team"))
                         .license(new License()
                                 .name("MIT License")
                                 .url("https://opensource.org/licenses/MIT")))
-                .servers(List.of(
-                        new Server().url("/").description("Same Origin"),
-                        new Server().url("http://localhost:8080").description("Local Development"),
-                        new Server().url("https://api.aquamekong.vn").description("Production")
-                ));
+                // URL tương đối: Swagger UI gọi đúng tên miền đang mở (localhost:8080, dev proxy hoặc DOMAIN của
+                // Caddy trên EC2), nên không phải ghi cứng tên miền production ở đây
+                .servers(List.of(new Server().url("/").description("Cùng tên miền với trang đang mở")));
     }
 
     @Bean
