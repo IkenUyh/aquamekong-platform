@@ -57,7 +57,7 @@ describe('planSummary', () => {
   it('gives the deadline to fill the pond before the first salty day', () => {
     const p = plan(['SAFE', 'SAFE', 'EXCEED', 'RISK', 'EXCEED', 'SAFE', 'SAFE', 'SAFE']);
     expect(fillByDate(p.days)).toBe('2026-03-11');
-    expect(planSummary(p)).toBe('Nước sông mặn từ 12/03 (3 trong 8 ngày tới), lấy nước vào ao trước hết ngày 11/03.');
+    expect(planSummary(p)).toBe('Nước sông mặn từ 12/03 (3 trong 8 ngày, tính cả hôm nay), lấy nước vào ao trước hết ngày 11/03.');
   });
 
   it('skips unknown days when looking for the deadline', () => {
@@ -68,21 +68,21 @@ describe('planSummary', () => {
   it('warns when the river is already salty today', () => {
     const p = plan(['EXCEED', 'EXCEED', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE']);
     expect(fillByDate(p.days)).toBeNull();
-    expect(planSummary(p)).toBe('Nước sông mặn từ hôm nay (2 trong 8 ngày tới): không lấy nước sông vào ao.');
+    expect(planSummary(p)).toBe('Nước sông mặn từ hôm nay (2 trong 8 ngày, tính cả hôm nay): không lấy nước sông vào ao.');
   });
 
   it('says when nothing is known or nothing is salty', () => {
     expect(planSummary(plan(Array(8).fill('UNKNOWN')))).toBe(
       'Trạm mất tín hiệu hoặc chưa có dự báo, chưa biết ngày nào lấy được nước sông.');
-    expect(planSummary(plan(Array(8).fill('SAFE')))).toBe('8 ngày tới nước sông trong ngưỡng, lấy nước bình thường.');
+    expect(planSummary(plan(Array(8).fill('SAFE')))).toBe('Hôm nay và 7 ngày tới nước sông trong ngưỡng, lấy nước bình thường.');
     expect(planSummary(plan([...Array(7).fill('SAFE'), 'UNKNOWN']))).toBe(
-      '8 ngày tới nước sông trong ngưỡng, lấy nước bình thường (1 ngày chưa có dự báo).');
+      'Hôm nay và 7 ngày tới nước sông trong ngưỡng, lấy nước bình thường (1 ngày chưa có dự báo).');
   });
 
   it('talks about the farming range for aquaculture', () => {
     const p = plan(['SAFE', 'EXCEED', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'], Array(8).fill(null));
     expect(planSummary(p, true)).toBe(
-      'Độ mặn ở trạm ra ngoài khoảng nuôi từ 11/03 (1 trong 8 ngày tới), lấy nước vào ao trước hết ngày 10/03.');
+      'Độ mặn ở trạm ra ngoài khoảng nuôi từ 11/03 (1 trong 8 ngày, tính cả hôm nay), lấy nước vào ao trước hết ngày 10/03.');
   });
 });
 

@@ -3,12 +3,12 @@ import type { FieldProfile } from '../../api/fieldApi';
 import { useFieldWaterPlan } from '../../hooks/useFields';
 import { formatSalinity } from '../../utils/salinity';
 import {
-  chipDay, planSummary, storageLines, storageNote, strongestMixLine, WATER_DAY_CHIP, waterDayLabel,
+  chipDay, planSpan, planSummary, storageLines, storageNote, strongestMixLine, WATER_DAY_CHIP, waterDayLabel,
 } from '../../utils/waterPlan';
 import { Disclaimer } from '../Disclaimer';
 
 /**
- * Kế hoạch nước 7 ngày tới của một ruộng: mỗi ngày một ô màu (lấy được nước sông / có thể mặn / mặn / chưa biết)
+ * Kế hoạch nước hôm nay và 7 ngày tới của một ruộng: mỗi ngày một ô màu (lấy được nước sông / có thể mặn / mặn / chưa biết)
  * với độ mặn cao nhất ngày đó, một câu tóm tắt, tỷ lệ pha ngày mặn nhất và ao đủ bao lâu.
  * Không hiện gì khi backend không tính được (ruộng không có trạm, giai đoạn không có ngưỡng).
  */
@@ -28,11 +28,12 @@ export function WaterPlanBlock({ field, crop, className = '' }: {
 
   return (
     <div className={`space-y-2 text-sm ${className}`}>
-      <h4 className="font-semibold text-gray-800">Kế hoạch nước 7 ngày tới</h4>
-      <ol className="grid grid-cols-4 gap-1 sm:grid-cols-8">
+      <h4 className="font-semibold text-gray-800">Kế hoạch nước {planSpan(plan.days.length)}</h4>
+      {/* Luôn 4 × 2: thẻ ruộng rộng tối đa ~440px, 8 cột một hàng làm số như 24,40‰ chạm viền */}
+      <ol className="grid grid-cols-4 gap-1.5">
         {plan.days.map((d, i) => (
           <li key={d.date} title={waterDayLabel(d.status, aquaculture)}
-            className={`rounded-md border px-1 py-1 text-center leading-tight ${WATER_DAY_CHIP[d.status]}`}>
+            className={`min-w-0 rounded-md border px-1.5 py-1.5 text-center leading-tight ${WATER_DAY_CHIP[d.status]}`}>
             <span className="block text-[11px]">{chipDay(d, i)}</span>
             <span className="block text-xs font-medium num">
               {d.salinity == null ? '—' : `${formatSalinity(d.salinity)}‰`}

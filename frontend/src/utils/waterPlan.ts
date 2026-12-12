@@ -66,6 +66,9 @@ export function fillByDate(days: WaterDay[]): string | null {
 /** Nhãn chip: "Hôm nay" cho ngày đầu, còn lại dd/MM */
 export const chipDay = (d: WaterDay, index: number) => (index === 0 ? 'Hôm nay' : formatDay(d.date));
 
+/** Khung của kế hoạch: ô đầu là hôm nay, nên 8 ô là "hôm nay và 7 ngày tới" */
+export const planSpan = (total: number) => (total > 1 ? `hôm nay và ${total - 1} ngày tới` : 'hôm nay');
+
 /**
  * Câu chính của kế hoạch: khi nào nước sông mặn và hạn chót lấy nước vào ao.
  * Thuỷ sản: khi nào độ mặn ra ngoài khoảng nuôi.
@@ -80,12 +83,14 @@ export function planSummary(plan: WaterPlan, aquaculture = false): string {
   if (unsafe.length === 0) {
     const unknown = days.filter((d) => d.status === 'UNKNOWN').length;
     const known = unknown > 0 ? ` (${unknown} ngày chưa có dự báo)` : '';
+    const span = planSpan(total);
+    const lead = span.charAt(0).toUpperCase() + span.slice(1);
     return aquaculture
-      ? `${total} ngày tới độ mặn ở trạm nằm trong khoảng nuôi${known}.`
-      : `${total} ngày tới nước sông trong ngưỡng, lấy nước bình thường${known}.`;
+      ? `${lead} độ mặn ở trạm nằm trong khoảng nuôi${known}.`
+      : `${lead} nước sông trong ngưỡng, lấy nước bình thường${known}.`;
   }
   const first = unsafe[0];
-  const count = `${unsafe.length} trong ${total} ngày tới`;
+  const count = `${unsafe.length} trong ${total} ngày, tính cả hôm nay`;
   const what = aquaculture ? 'Độ mặn ở trạm ra ngoài khoảng nuôi' : 'Nước sông mặn';
   if (first.date === days[0].date) {
     return aquaculture
