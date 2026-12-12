@@ -10,7 +10,7 @@ import { PartnerApiTab } from '../components/admin/PartnerApiTab';
 type TabId = 'rules' | 'stations' | 'users' | 'partner-api';
 
 const TABS: { id: TabId; label: string; adminOnly?: boolean }[] = [
-  { id: 'rules', label: 'Rule cảnh báo' },
+  { id: 'rules', label: 'Quy tắc cảnh báo' },
   { id: 'stations', label: 'Trạm quan trắc' },
   { id: 'users', label: 'Người dùng', adminOnly: true },
   { id: 'partner-api', label: 'API đối tác', adminOnly: true },
@@ -30,7 +30,7 @@ export function AdminPage() {
         <div className="max-w-7xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Quản trị hệ thống</h1>
-            <p className="text-sm text-gray-500">Cấu hình rule cảnh báo, danh mục trạm{isAdmin && ', người dùng và API đối tác'}</p>
+            <p className="text-sm text-gray-500">Cấu hình quy tắc cảnh báo, danh mục trạm{isAdmin && ', người dùng và API đối tác'}</p>
           </div>
 
           <div role="tablist" className="flex gap-2 border-b border-gray-200 overflow-x-auto">

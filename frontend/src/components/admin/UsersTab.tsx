@@ -8,7 +8,7 @@ import { inputClass, labelClass, primaryButton } from './formStyles';
 
 const ROLES = [
   { name: 'ROLE_USER', label: 'Người dùng', hint: 'Xem dữ liệu, chạy dự báo' },
-  { name: 'ROLE_OPERATOR', label: 'Vận hành', hint: '+ Quản lý trạm, rule, xử lý cảnh báo' },
+  { name: 'ROLE_OPERATOR', label: 'Vận hành', hint: '+ Quản lý trạm, quy tắc cảnh báo, xử lý cảnh báo' },
   { name: 'ROLE_ADMIN', label: 'Quản trị', hint: '+ Quản lý người dùng' },
 ];
 const STATUS_LABELS: Record<UserStatus, string> = { ACTIVE: 'Hoạt động', INACTIVE: 'Ngừng', SUSPENDED: 'Tạm khoá' };

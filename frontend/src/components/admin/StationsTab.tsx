@@ -47,7 +47,7 @@ export function StationsTab() {
   });
 
   const confirmDelete = (s: Station) => {
-    if (window.confirm(`Xoá vĩnh viễn trạm "${s.name}"?\n\nToàn bộ số đo, thiết bị, rule và cảnh báo của trạm sẽ bị xoá theo. Nếu chỉ tạm dừng, hãy sửa trạng thái thành "Ngừng hoạt động".`)) {
+    if (window.confirm(`Xoá vĩnh viễn trạm "${s.name}"?\n\nToàn bộ số đo, thiết bị, quy tắc và cảnh báo của trạm sẽ bị xoá theo. Nếu chỉ tạm dừng, hãy sửa trạng thái thành "Ngừng hoạt động".`)) {
       remove.mutate(s.id);
     }
   };

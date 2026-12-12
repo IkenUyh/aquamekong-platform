@@ -59,7 +59,7 @@ export function AlertRulesTab() {
   const toggleActive = (r: AlertRule) => save.mutate({ ...r, isActive: !r.isActive });
 
   const confirmDelete = (r: AlertRule) => {
-    if (window.confirm(`Xoá rule "${r.stationName}: ${metricLabel(r.metricType).label} ${r.operator} ${r.threshold}"?\n\nToàn bộ lịch sử cảnh báo của rule này cũng bị xoá. Muốn giữ lịch sử, hãy chọn "Tắt" thay vì xoá.`)) {
+    if (window.confirm(`Xoá quy tắc "${r.stationName}: ${metricLabel(r.metricType).label} ${r.operator} ${r.threshold}"?\n\nToàn bộ lịch sử cảnh báo của quy tắc này cũng bị xoá. Muốn giữ lịch sử, hãy chọn "Tắt" thay vì xoá.`)) {
       remove.mutate(r.id);
     }
   };
@@ -86,7 +86,7 @@ export function AlertRulesTab() {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 h-full">
       <form onSubmit={submit} className="card p-5 space-y-4 self-start">
-        <h3 className="font-semibold text-gray-900">{form.id ? 'Sửa rule cảnh báo' : 'Thêm rule cảnh báo'}</h3>
+        <h3 className="font-semibold text-gray-900">{form.id ? 'Sửa quy tắc cảnh báo' : 'Thêm quy tắc cảnh báo'}</h3>
         <div>
           <label htmlFor="rule-station" className={labelClass}>Trạm</label>
           <select id="rule-station" required value={form.stationId} onChange={(e) => setForm({ ...form, stationId: e.target.value })} className={inputClass}>
@@ -121,11 +121,11 @@ export function AlertRulesTab() {
         </div>
         <label className="flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="rounded border-gray-300" />
-          Bật rule ngay
+          Bật quy tắc ngay
         </label>
         {error && <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
         <div className="flex gap-2">
-          <button type="submit" disabled={save.isPending} className={primaryButton}>{form.id ? 'Lưu thay đổi' : 'Thêm rule'}</button>
+          <button type="submit" disabled={save.isPending} className={primaryButton}>{form.id ? 'Lưu thay đổi' : 'Thêm quy tắc'}</button>
           {form.id && <button type="button" onClick={() => { setForm(EMPTY); setError(null); }} className={secondaryButton}>Huỷ</button>}
         </div>
       </form>
@@ -133,8 +133,8 @@ export function AlertRulesTab() {
       <div className="xl:col-span-2 min-h-[400px]">
         <DataTable data={rules} columns={columns} keyExtractor={(r) => r.id} emptyText={
           isLoading ? 'Đang tải...'
-            : isError ? 'Không tải được danh sách rule. Tải lại trang để thử lại.'
-            : 'Chưa có rule cảnh báo nào — hệ thống sẽ không sinh cảnh báo'
+            : isError ? 'Không tải được danh sách quy tắc. Tải lại trang để thử lại.'
+            : 'Chưa có quy tắc cảnh báo nào — hệ thống sẽ không sinh cảnh báo'
         } />
       </div>
     </div>

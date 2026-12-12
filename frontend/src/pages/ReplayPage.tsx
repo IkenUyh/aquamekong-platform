@@ -311,7 +311,7 @@ export function ReplayPage() {
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Phát lại lịch sử</h1>
             <p className="mt-1 text-sm text-gray-500">
-              Xem lại mặn lan theo từng ngày từ số đo quan trắc. Cảnh báo được tính lại theo ngưỡng rule hiện tại của từng trạm, không ghi vào hệ thống.
+              Xem lại mặn lan theo từng ngày từ số đo quan trắc. Cảnh báo được tính lại theo ngưỡng của quy tắc cảnh báo đang bật ở từng trạm, không ghi vào hệ thống.
             </p>
           </div>
 
