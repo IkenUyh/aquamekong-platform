@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { ChevronDown, RefreshCw } from 'lucide-react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ForecastChart } from '../components/ForecastChart';
 import { ForecastGrid, type StationForecast } from '../components/ForecastGrid';
@@ -91,6 +91,34 @@ function StgnnScoreCard({ info }: { info: StgnnModelInfo }) {
         trên số đo nó chưa thấy. Đích luôn là số đo thật.
       </p>
     </div>
+  );
+}
+
+/**
+ * Khối "Nhận xét chung". Từ lg hiện đủ như cũ. Trên điện thoại danh sách dài chiếm hết màn hình đầu,
+ * nên thu gọn sẵn: chỉ thấy câu đầu (trạm vượt ngưỡng), chạm tiêu đề để mở hết.
+ */
+function InsightsCard({ insights, footer }: { insights: string[]; footer?: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="card p-4 shrink-0" aria-labelledby="forecast-insights">
+      <h3 id="forecast-insights" className="text-sm font-semibold text-gray-900">
+        <span className="hidden lg:block lg:mb-2">Nhận xét chung</span>
+        <button type="button" aria-expanded={open} aria-controls="forecast-insights-body" onClick={() => setOpen((o) => !o)}
+          className="-my-3 flex min-h-11 w-full items-center gap-2 text-left lg:hidden">
+          Nhận xét chung
+          {!open && insights.length > 1 && <span className="font-normal text-gray-500 num">· {insights.length} ý</span>}
+          <ChevronDown aria-hidden="true" className={`ml-auto h-4 w-4 shrink-0 text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </h3>
+      {!open && <p className="mt-2 text-sm text-gray-700 line-clamp-2 text-pretty lg:hidden">{insights[0]}</p>}
+      <div id="forecast-insights-body" className={open ? 'mt-2' : 'hidden lg:block'}>
+        <ul className="text-sm text-gray-700 space-y-1 list-disc pl-5 marker:text-gray-400 text-pretty">
+          {insights.map((text) => <li key={text}>{text}</li>)}
+        </ul>
+        {footer}
+      </div>
+    </section>
   );
 }
 
@@ -380,19 +408,13 @@ export function ForecastPage() {
 
             {/* Kết luận trước, chi tiết sau: trạm vượt hoặc có thể vượt ngưỡng nằm ngay đầu trang */}
             {insights.length > 0 && (
-              <section className="card p-4 shrink-0" aria-labelledby="forecast-insights">
-                <h3 id="forecast-insights" className="text-sm font-semibold text-gray-900 mb-2">Nhận xét chung</h3>
-                <ul className="text-sm text-gray-700 space-y-1 list-disc pl-5 marker:text-gray-400 text-pretty">
-                  {insights.map((text) => <li key={text}>{text}</li>)}
-                </ul>
-                {accuracy && overallSkill && (
-                  <p className="mt-3 border-t border-gray-100 pt-2 text-xs text-gray-600 num text-pretty">
-                    So với thực tế: dự báo trước {accuracy.seriesLead} ngày thường sai ±{formatSalinity(overallSkill.mae)}‰,
-                    đoán đúng mức mặn {Math.round(overallSkill.levelAccuracy * 100)}% (chạy lại từ {formatDay(accuracy.from)} đến {formatDay(accuracy.to)}).
-                    Từng trạm ở cột cuối của bảng.
-                  </p>
-                )}
-              </section>
+              <InsightsCard insights={insights} footer={accuracy && overallSkill && (
+                <p className="mt-3 border-t border-gray-100 pt-2 text-xs text-gray-600 num text-pretty">
+                  So với thực tế: dự báo trước {accuracy.seriesLead} ngày thường sai ±{formatSalinity(overallSkill.mae)}‰,
+                  đoán đúng mức mặn {Math.round(overallSkill.levelAccuracy * 100)}% (chạy lại từ {formatDay(accuracy.from)} đến {formatDay(accuracy.to)}).
+                  Từng trạm ở cột cuối của bảng.
+                </p>
+              )} />
             )}
 
             {selected.length === 0 ? (
