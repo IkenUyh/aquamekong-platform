@@ -44,13 +44,17 @@ export function simpleMix(fraction: number): { pond: number; river: number } | n
   return hit ? { pond: hit.pond, river: hit.river } : null;
 }
 
+// Tham số `pond` của các câu dưới: chỗ trữ nước ngọt, "ao" hoặc "mương vườn" cho vườn cây lâu năm
+// (utils/fieldCard.ts `pondName`, cùng quy tắc với backend ActionPlan)
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** "2 phần nước ao, 1 phần nước sông", "Chỉ tưới nước ao", "Tưới nước sông được" */
-export function mixText(fraction: number | null): string | null {
+export function mixText(fraction: number | null, pond = 'ao'): string | null {
   if (fraction == null) return null;
   if (fraction <= 0) return 'Tưới nước sông được';
   const mix = simpleMix(fraction);
-  if (!mix) return 'Chỉ tưới nước ao, không pha nước sông';
-  return `${mix.pond} phần nước ao, ${mix.river} phần nước sông`;
+  if (!mix) return `Chỉ tưới nước ${pond}, không pha nước sông`;
+  return `${mix.pond} phần nước ${pond}, ${mix.river} phần nước sông`;
 }
 
 /** Ngày an toàn cuối trước ngày mặn đầu tiên (cùng quy tắc với backend WaterPlan.fillBy) */
@@ -70,7 +74,7 @@ export const chipDay = (d: WaterDay, index: number) => (index === 0 ? 'Hôm nay'
  * Câu chính của kế hoạch: khi nào nước sông mặn và hạn chót lấy nước vào ao.
  * Thuỷ sản: khi nào độ mặn ra ngoài khoảng nuôi.
  */
-export function planSummary(plan: WaterPlan, aquaculture = false): string {
+export function planSummary(plan: WaterPlan, aquaculture = false, pond = 'ao'): string {
   const days = plan.days;
   const total = days.length;
   const unsafe = days.filter(isUnsafe);
@@ -90,19 +94,19 @@ export function planSummary(plan: WaterPlan, aquaculture = false): string {
   if (first.date === days[0].date) {
     return aquaculture
       ? `${what} từ hôm nay (${count}): không lấy nước sông vào ao nuôi.`
-      : `${what} từ hôm nay (${count}): không lấy nước sông vào ao.`;
+      : `${what} từ hôm nay (${count}): không lấy nước sông vào ${pond}.`;
   }
   const fillBy = fillByDate(days);
-  const deadline = fillBy ? `, lấy nước vào ao trước hết ngày ${formatDay(fillBy)}` : '';
+  const deadline = fillBy ? `, lấy nước vào ${pond} trước hết ngày ${formatDay(fillBy)}` : '';
   return `${what} từ ${formatDay(first.date)} (${count})${deadline}.`;
 }
 
 /** Ngày cần pha nhiều nước ao nhất: "Ngày mặn nhất (14/03): pha 2 phần nước ao, 1 phần nước sông" */
-export function strongestMixLine(days: WaterDay[]): string | null {
+export function strongestMixLine(days: WaterDay[], pond = 'ao'): string | null {
   const unsafe = days.filter((d) => isUnsafe(d) && d.freshFraction != null && d.freshFraction > 0);
   if (unsafe.length === 0) return null;
   const worst = unsafe.reduce((a, b) => ((b.freshFraction ?? 0) > (a.freshFraction ?? 0) ? b : a));
-  const text = mixText(worst.freshFraction);
+  const text = mixText(worst.freshFraction, pond);
   return `Ngày mặn nhất (${formatDay(worst.date)}): ${text?.charAt(0).toLowerCase()}${text?.slice(1)}`;
 }
 
@@ -111,21 +115,21 @@ const m3 = (v: number) => `${formatNumber(Math.round(v), 0)} m³`;
 /**
  * Nhu cầu nước và ao: "Cây cần khoảng 90 m³ nước mỗi ngày", rồi "Ao đủ cho 3 trong 5 ngày mặn, nếu pha thì đủ cả 5".
  */
-export function storageLines(s: WaterStorage): string[] {
+export function storageLines(s: WaterStorage, pond = 'ao'): string[] {
   const lines = [`Cây cần khoảng ${m3(s.dailyNeedM3)} nước mỗi ngày`];
   if (s.unsafeDays === 0) return lines;
   const n = s.unsafeDays;
   if (s.pondVolumeM3 == null) {
-    lines.push(`Chưa khai ao trữ: cần trữ khoảng ${m3(s.extraNeededM3)} nước ngọt cho ${n} ngày mặn (đã tính pha)`);
+    lines.push(`Chưa khai ${pond} trữ nước: cần trữ khoảng ${m3(s.extraNeededM3)} nước ngọt cho ${n} ngày mặn (đã tính pha)`);
     return lines;
   }
   if (s.pondDays >= n) {
-    lines.push(`Ao ${m3(s.pondVolumeM3)} đủ cho cả ${n} ngày mặn`);
+    lines.push(`${cap(pond)} ${m3(s.pondVolumeM3)} đủ cho cả ${n} ngày mặn`);
   } else if (s.pondDaysWithMix >= n) {
-    lines.push(`Ao ${m3(s.pondVolumeM3)} đủ cho ${s.pondDays} trong ${n} ngày mặn, nếu pha thì đủ cả ${n}`);
+    lines.push(`${cap(pond)} ${m3(s.pondVolumeM3)} đủ cho ${s.pondDays} trong ${n} ngày mặn, nếu pha thì đủ cả ${n}`);
   } else {
     const mixed = s.pondDaysWithMix > s.pondDays ? `, pha thì đủ ${s.pondDaysWithMix}` : '';
-    lines.push(`Ao ${m3(s.pondVolumeM3)} đủ cho ${s.pondDays} trong ${n} ngày mặn${mixed}; cần trữ thêm khoảng ${m3(s.extraNeededM3)}`);
+    lines.push(`${cap(pond)} ${m3(s.pondVolumeM3)} đủ cho ${s.pondDays} trong ${n} ngày mặn${mixed}; cần trữ thêm khoảng ${m3(s.extraNeededM3)}`);
   }
   return lines;
 }

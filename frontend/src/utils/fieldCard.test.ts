@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_ECONOMICS, type Crop } from '../api/cropApi';
 import type { FieldProfile, FieldStage } from '../api/fieldApi';
-import { pondLine, stageLine } from './fieldCard';
+import { pondLine, pondName, stageLine } from './fieldCard';
 
 const crop = (category: Crop['category']): Crop => ({
   code: 'x', name: 'X', category, faoYield: null, faoNote: null, economics: NO_ECONOMICS, stages: [],
@@ -29,5 +29,7 @@ describe('pondLine', () => {
     expect(pondLine(field({ stage: stage('ca_nam', 'Cả năm', 1), pondVolumeM3: 800 }), crop('CROP'))).toBe('Mương vườn trữ nước ngọt 800 m³');
     expect(pondLine(field({ stage: stage('de_nhanh', 'Đẻ nhánh', 20), pondVolumeM3: 1500 }), crop('CROP'))).toBe('Ao trữ nước ngọt 1.500 m³');
     expect(pondLine(field({ stage: stage('ca_nam', 'Cả năm', 1) }), undefined)).toBe('Ao trữ nước ngọt');
+    expect(pondName(field({ stage: stage('ca_nam', 'Cả năm', 1) }), crop('CROP'))).toBe('mương vườn');
+    expect(pondName(field({ stage: stage('ca_vu', 'Cả vụ', 1) }), crop('AQUACULTURE'))).toBe('ao');
   });
 });

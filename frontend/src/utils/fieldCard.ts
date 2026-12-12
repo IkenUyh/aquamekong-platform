@@ -26,6 +26,11 @@ export function stageLine(f: FieldProfile, crop: Crop | undefined, hasBar: boole
   return s.day != null ? `${s.name} · ngày ${s.day}` : s.name;
 }
 
+/** Chỗ trữ nước ngọt trong câu: "mương vườn" cho vườn cây lâu năm, "ao" cho ruộng khác */
+export function pondName(f: Pick<FieldProfile, 'stage'>, crop: Pick<Crop, 'category'> | undefined): string {
+  return isOrchard(f, crop) ? 'mương vườn' : 'ao';
+}
+
 /** "Mương vườn trữ nước ngọt 800 m³" cho vườn cây lâu năm, "Ao trữ nước ngọt ..." cho ruộng khác */
 export function pondLine(f: Pick<FieldProfile, 'stage' | 'pondVolumeM3'>, crop: Crop | undefined): string {
   const volume = f.pondVolumeM3 != null ? ` ${formatNumber(f.pondVolumeM3)} m³` : '';

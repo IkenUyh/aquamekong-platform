@@ -21,9 +21,14 @@ class ActionPlanTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 14);
 
+    /** Cây theo vụ một giai đoạn, ngưỡng 4‰ (vườn cây lâu năm "ca_nam" nói "mương vườn" thay cho "ao") */
     private static Crop crop(Crop.Category category) {
-        Crop crop = Crop.builder().code("dua").name("Dừa").category(category).build();
-        crop.setStages(List.of(CropStage.builder().code("ca_nam").name("Cả năm").stageOrder(1).flexible(true)
+        return crop(category, "ca_vu");
+    }
+
+    private static Crop crop(Crop.Category category, String stageCode) {
+        Crop crop = Crop.builder().code("bap").name("Bắp").category(category).build();
+        crop.setStages(List.of(CropStage.builder().code(stageCode).name("Cả vụ").stageOrder(1).flexible(true)
                 .maxSalinity(4.0).build()));
         return crop;
     }
@@ -84,6 +89,20 @@ class ActionPlanTest {
         assertThat(actions.get(2).kind()).isEqualTo(ActionPlan.POND_ONLY);
         assertThat(actions.get(3).kind()).isEqualTo(ActionPlan.TAKE_WATER);
         assertThat(actions).allMatch(a -> ActionPlan.WATER.equals(a.source()));
+    }
+
+    @Test
+    void orchardsStoreAndMixFromTheGardenDitch() {
+        FieldProfile orchard = FieldProfile.builder().id(7L).name("Vườn").crop(crop(Crop.Category.CROP, "ca_nam"))
+                .hasPond(true).pondVolumeM3(300.0).build();
+        List<PlanAction> actions = ActionPlan.waterActions(orchard, plan(saltyWeek(), storage(5, 300.0, 2, 3, 0)), TODAY);
+
+        assertThat(messages(actions)).containsExactly(
+                "Trữ đầy mương vườn trước hết ngày 15/11",
+                "Từ 16/11 tới 18/11 tưới pha 2/3 nước mương vườn, 1/3 nước sông",
+                "Từ 19/11 tới 20/11 chỉ tưới nước mương vườn, không pha nước sông",
+                "Mương vườn có thể cạn khoảng ngày 19/11 (pha đúng tỷ lệ thì đủ 3 trong 5 ngày mặn)",
+                "Lấy nước được: 14/11–15/11, 21/11");
     }
 
     @Test
