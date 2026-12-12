@@ -18,20 +18,18 @@ import { useUnresolvedAlerts } from '../hooks/useAlerts';
 import { percentChange, reportApi } from '../api/reportApi';
 import type { Station } from '../types';
 import {
-  classifySalinity, formatDay, formatNumber, formatSalinity, isReporting, ONLINE_WINDOW_HOURS, SALINITY_CLASS_COLORS, SALINITY_THRESHOLD,
+  classifySalinity, formatDay, formatNumber, formatSalinity, isReporting, ONLINE_WINDOW_HOURS, rankingScale, SALINITY_CLASS_COLORS,
+  SALINITY_THRESHOLD,
 } from '../utils/salinity';
 
-/** Thang của thanh ngang: 2 × ngưỡng, để vạch ngưỡng nằm giữa */
-const BAR_MAX = SALINITY_THRESHOLD * 2;
-
-function SalinityBar({ value }: { value: number | null | undefined }) {
-  const pct = value == null ? 0 : Math.min(value / BAR_MAX, 1) * 100;
+function SalinityBar({ value, scale }: { value: number | null | undefined; scale: number }) {
+  const pct = value == null ? 0 : Math.min(Math.max(value, 0) / scale, 1) * 100;
   return (
     <div className="relative h-1.5 w-full rounded-full bg-gray-100" aria-hidden="true">
       <div className="absolute inset-y-0 left-0 rounded-full"
         style={{ width: `${pct}%`, backgroundColor: SALINITY_CLASS_COLORS[classifySalinity(value)] }} />
       {/* vạch ngưỡng */}
-      <div className="absolute -top-1 -bottom-1 w-px bg-gray-400" style={{ left: `${(SALINITY_THRESHOLD / BAR_MAX) * 100}%` }} />
+      <div className="absolute -top-1 -bottom-1 w-px bg-gray-400" style={{ left: `${(SALINITY_THRESHOLD / scale) * 100}%` }} />
     </div>
   );
 }
@@ -42,6 +40,7 @@ function StationRanking({ stations, selectedId, onSelect }: {
   onSelect: (id: number) => void;
 }) {
   const sorted = [...stations].sort((a, b) => (b.latestSalinity ?? -1) - (a.latestSalinity ?? -1));
+  const scale = rankingScale(stations.map((s) => s.latestSalinity));
   return (
     <ul className="divide-y divide-gray-100">
       {sorted.map((s) => {
@@ -59,7 +58,7 @@ function StationRanking({ stations, selectedId, onSelect }: {
                 {formatSalinity(s.latestSalinity)}<span className="ml-0.5 text-xs font-normal text-gray-500">‰</span>
               </span>
             </div>
-            <div className="mt-1.5"><SalinityBar value={s.latestSalinity} /></div>
+            <div className="mt-1.5"><SalinityBar value={s.latestSalinity} scale={scale} /></div>
             </button>
           </li>
         );
