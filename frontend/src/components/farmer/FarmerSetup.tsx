@@ -10,6 +10,7 @@ import {
   classifySalinity, formatNumber, isReporting, SALINITY_CLASS_COLORS, SALINITY_CLASS_SHORT_LABELS,
 } from '../../utils/salinity';
 import { CropImage } from '../fields/CropImage';
+import { provinceLabel } from '../../utils/province';
 
 type Step = 'station' | 'crop' | 'schedule';
 
@@ -238,7 +239,7 @@ export function FarmerSetup({ stations, crops, fields, initial, onDone, onCancel
             className="mt-2 w-full min-h-12 rounded-xl border-2 border-gray-300 bg-white px-3 text-lg text-gray-900 focus:border-primary focus:outline-none">
             <option value="">-- Chọn trạm --</option>
             {sorted.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}{s.province ? ` (${s.province})` : ''}</option>
+              <option key={s.id} value={s.id}>{s.name}{s.province ? ` (${provinceLabel(s.name, s.province)})` : ''}</option>
             ))}
           </select>
         </div>

@@ -16,7 +16,7 @@ public final class ReplayDtos {
     public record Bounds(LocalDate minDate, LocalDate maxDate) {
     }
 
-    /** threshold: ngưỡng rule cảnh báo độ mặn của trạm, hoặc ngưỡng chung nếu trạm chưa có rule */
+    /** threshold: ngưỡng đã chọn cho mọi trạm (?threshold=), hoặc ngưỡng rule cảnh báo độ mặn của trạm, hoặc ngưỡng chung nếu trạm chưa có rule */
     public record Station(Long id, String code, String name, double latitude, double longitude, double threshold) {
     }
 

@@ -15,6 +15,7 @@ import { PushSettings } from '../components/PushSettings';
 import { Disclaimer } from '../components/Disclaimer';
 import type { AlertDto, AlertStatus } from '../types';
 import { formatMeasuredAt, formatNumber, formatSalinity, isReporting, metricLabel, SALINITY_THRESHOLD } from '../utils/salinity';
+import { provinceLabel } from '../utils/province';
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -295,7 +296,7 @@ export function AlertsPage() {
                 </span>
                 <StatusPill status={selectedAlert.status} />
               </div>
-              <p className="text-sm opacity-80">{selectedAlert.stationName}{selectedAlert.province && ` · ${selectedAlert.province}`}</p>
+              <p className="text-sm opacity-80">{selectedAlert.stationName}{selectedAlert.province && ` · ${provinceLabel(selectedAlert.stationName, selectedAlert.province)}`}</p>
             </div>
 
             <div className="card p-4">

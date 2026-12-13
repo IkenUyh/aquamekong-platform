@@ -5,6 +5,7 @@ import { dayLabel } from './actionPlan';
 import { farmerDayLabel, farmerVerdict } from './farmerMode';
 import { FERTILIZER_DISCLAIMER } from './fertilizerPlan';
 import { formatDay, formatMeasuredAt, formatNumber } from './salinity';
+import { provinceLabel } from './province';
 
 const WIDTH = 1080;
 const PADDING_X = 48;
@@ -303,7 +304,7 @@ export async function renderBulletinPng(bulletin: BulletinDto, shareUrl?: string
   let y = 34;
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
   ctx.font = fontSpec(24, 600);
-  ctx.fillText('AquaMekong · Bản tin HTX', PADDING_X, y);
+  ctx.fillText('AquaMekong · Bản tin vùng trồng', PADDING_X, y);
   y += 42;
 
   ctx.fillStyle = '#ffffff';
@@ -367,7 +368,7 @@ export async function renderBulletinPng(bulletin: BulletinDto, shareUrl?: string
 
     ctx.fillStyle = '#0f3d5e';
     ctx.font = fontSpec(36, 700);
-    const stationTitle = station.province ? `Trạm ${station.stationName} (${station.province})` : `Trạm ${station.stationName}`;
+    const stationTitle = station.province ? `Trạm ${station.stationName} (${provinceLabel(station.stationName, station.province)})` : `Trạm ${station.stationName}`;
     ctx.fillText(stationTitle, innerX, cy);
     cy += 46;
 

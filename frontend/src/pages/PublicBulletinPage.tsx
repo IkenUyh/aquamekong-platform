@@ -42,7 +42,7 @@ export function PublicBulletinPage() {
             <section className="rounded-2xl border-2 border-yellow-500 bg-yellow-50 p-5 space-y-4">
               <h1 className="text-2xl font-bold text-yellow-900">Link bản tin này đã bị thu hồi</h1>
               <p className="text-lg text-gray-900">
-                Người chia sẻ đã tắt hoặc thay bằng link mới. Hãy liên hệ hợp tác xã để nhận link mới nhất, hoặc tự
+                Người chia sẻ đã tắt hoặc thay bằng link mới. Hãy liên hệ đơn vị đã gửi link để nhận link mới nhất, hoặc tự
                 tra theo trạm gần bạn.
               </p>
               <Link

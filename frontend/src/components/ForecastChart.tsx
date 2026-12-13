@@ -4,15 +4,27 @@ import {
   ResponsiveContainer, Area, AreaChart, ReferenceLine
 } from 'recharts';
 import type { SalinityForecast } from '../types';
-import { formatDay, formatSalinity, SALINITY_CLASS_COLORS, SALINITY_THRESHOLD } from '../utils/salinity';
+import { formatDay, formatNumber, formatSalinity, SALINITY_CLASS_COLORS, SALINITY_THRESHOLD } from '../utils/salinity';
 
 interface ForecastChartProps {
   forecasts: SalinityForecast[];
+  /**
+   * Vạch ngưỡng (‰), vd. ngưỡng của loại cây. Truyền vào thì trục Y luôn chứa vạch; bỏ trống thì vạch 4‰ và trục theo
+   * dữ liệu như cũ (bảng bên của bản đồ: số nhỏ vẫn đọc được độ lên xuống).
+   */
+  threshold?: number;
   /** Lớp Tailwind cho chiều cao; "h-full" để vừa khung chứa (khung thấp hơn mà để 180px thì biểu đồ tràn, đè lên nút bên dưới) */
   heightClass?: string;
 }
 
-export function ForecastChart({ forecasts, heightClass = 'h-[180px]' }: ForecastChartProps) {
+/** Đỉnh trục Y luôn chứa vạch ngưỡng (Recharts bỏ ReferenceLine nằm ngoài trục); dưới 2‰ làm tròn 0,1 cho khỏi bẹp */
+function chartTop(dataMax: number, threshold: number): number {
+  const top = Math.max(dataMax, threshold) * 1.15;
+  return top < 2 ? Math.ceil(top * 10) / 10 : Math.ceil(top);
+}
+
+export function ForecastChart({ forecasts, heightClass = 'h-[180px]', threshold: thresholdProp }: ForecastChartProps) {
+  const threshold = thresholdProp ?? SALINITY_THRESHOLD;
   const data = forecasts.map((f) => ({
     date: formatDay(f.forecastDate),
     salinity: f.predictedSalinity,
@@ -49,6 +61,7 @@ export function ForecastChart({ forecasts, heightClass = 'h-[180px]' }: Forecast
             tick={{ fill: '#64748b', fontSize: 10 }}
             axisLine={{ stroke: '#E2E8F0' }}
             tickLine={false}
+            domain={thresholdProp != null ? [0, (dataMax: number) => chartTop(dataMax, thresholdProp)] : undefined}
             label={{ value: '‰', position: 'insideTopLeft', fill: '#94a3b8', fontSize: 10 }}
           />
           <Tooltip
@@ -83,7 +96,10 @@ export function ForecastChart({ forecasts, heightClass = 'h-[180px]' }: Forecast
             stroke="none"
             fill="transparent"
           />
-          <ReferenceLine y={SALINITY_THRESHOLD} stroke={SALINITY_CLASS_COLORS.HIGH} strokeDasharray="4 4" />
+          <ReferenceLine
+            y={threshold} stroke={SALINITY_CLASS_COLORS.HIGH} strokeDasharray="4 4"
+            label={{ value: `Ngưỡng ${formatNumber(threshold)}‰`, position: 'insideTopRight', fill: '#b91c1c', fontSize: 10 }}
+          />
           {hasRisk && (
             <Area
               type="monotone"

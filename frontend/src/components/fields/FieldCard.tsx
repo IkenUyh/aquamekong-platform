@@ -1,8 +1,9 @@
 import type { Crop } from '../../api/cropApi';
 import type { FieldProfile } from '../../api/fieldApi';
-import { seasonDay, stageSegments } from '../../utils/cropSchedule';
+import { stageSegments } from '../../utils/cropSchedule';
+import { pondLine, stageLine } from '../../utils/fieldCard';
 import { thresholdText } from '../../utils/fieldForm';
-import { formatDay, formatNumber } from '../../utils/salinity';
+import { formatNumber } from '../../utils/salinity';
 import { watchStatus } from '../../utils/watchStatus';
 import { ActionPlanBlock } from './ActionPlanBlock';
 import { CropImage } from './CropImage';
@@ -11,18 +12,6 @@ import { FertilizerBlock } from './FertilizerBlock';
 import { SowingCalendarBlock } from './SowingCalendarBlock';
 import { StageBar } from './StageBar';
 import { WaterPlanBlock } from './WaterPlanBlock';
-
-/** Dòng giai đoạn: "Làm đòng – trổ · ngày 41/95", "Gieo ngày 01/12 (còn 8 ngày)", "Đã quá 95 ngày của giống" */
-function stageLine(f: FieldProfile, hasBar: boolean): string | null {
-  const s = f.stage;
-  if (!s) return null;
-  if (s.beforePlanting && f.plantedOn) {
-    return `Gieo ngày ${formatDay(f.plantedOn)} (còn ${1 - seasonDay(f.plantedOn)} ngày)`;
-  }
-  if (s.pastHarvest) return `Đã quá ${f.varietyDays} ngày của giống, cập nhật vụ mới khi gieo lại`;
-  if (hasBar && s.day != null && f.varietyDays != null) return `${s.name} · ngày ${s.day}/${f.varietyDays}`;
-  return s.day != null ? `${s.name} · ngày ${s.day}` : s.name;
-}
 
 export function FieldCard({ field: f, crop, onEdit, onRemove, busy }: {
   field: FieldProfile;
@@ -36,7 +25,7 @@ export function FieldCard({ field: f, crop, onEdit, onRemove, busy }: {
     ? watchStatus({ threshold: f.threshold, minThreshold: f.minThreshold, outlook: f.outlook })
     : null;
   const limit = thresholdText(f.threshold, f.minThreshold);
-  const stage = stageLine(f, segments.length > 0);
+  const stage = stageLine(f, crop, segments.length > 0);
   const subtitle = [f.cropName + (f.variety ? ` ${f.variety}` : ''), f.areaHa != null ? `${formatNumber(f.areaHa)} ha` : null]
     .filter(Boolean).join(' · ');
 
@@ -74,7 +63,7 @@ export function FieldCard({ field: f, crop, onEdit, onRemove, busy }: {
             <p className={`num ${status.exceeding ? 'text-red-700 font-medium' : 'text-gray-500'}`}>{status.text}</p>
           )}
           {f.hasPond && (
-            <p className="text-gray-500 num">Ao trữ nước ngọt{f.pondVolumeM3 != null ? ` ${formatNumber(f.pondVolumeM3)} m³` : ''}</p>
+            <p className="text-gray-500 num">{pondLine(f, crop)}</p>
           )}
           {f.mine && f.notified && <p className="text-xs text-gray-400">Bạn nhận thông báo khi trạm vượt ngưỡng của ruộng này.</p>}
         </div>

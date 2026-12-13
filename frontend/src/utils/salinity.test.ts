@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay, formatMeasuredAt, formatSalinity, isReporting, ONLINE_WINDOW_MS } from './salinity';
+import {
+  classifyAgainstThreshold, formatDay, formatMeasuredAt, formatSalinity, isReporting, ONLINE_WINDOW_MS, thresholdLegend,
+} from './salinity';
+
+describe('classifyAgainstThreshold', () => {
+  it('chỉ đỏ khi vượt ngưỡng của cây, kể cả khi còn dưới 4‰', () => {
+    expect(classifyAgainstThreshold(1.41, 0.5)).toBe('HIGH');
+    expect(classifyAgainstThreshold(0.5, 0.5)).toBe('LOW');
+    expect(classifyAgainstThreshold(0.12, 0.5)).toBe('LOW');
+    expect(classifyAgainstThreshold(null, 0.5)).toBe('UNKNOWN');
+  });
+
+  it('chú giải ghi ngưỡng kiểu Việt Nam', () => {
+    expect(thresholdLegend(0.5).map((l) => l.label)).toEqual(['Vượt ngưỡng (> 0,5‰)', 'Trong ngưỡng (≤ 0,5‰)', 'Chưa có dữ liệu']);
+  });
+});
 
 describe('formatMeasuredAt', () => {
   it('shows only the date for daily readings stamped at midnight', () => {

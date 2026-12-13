@@ -89,6 +89,7 @@ export function dryseasonPresets(bounds: ReplayBounds): DateRange[] {
 
 export const replayApi = {
   getBounds: () => apiClient.get<ReplayBounds>('/reports/replay/bounds').then((r) => r.data),
-  getReplay: (from: string, to: string) =>
-    apiClient.get<Replay>('/reports/replay', { params: { from, to } }).then((r) => r.data),
+  /** threshold: một ngưỡng cho mọi trạm (vd. ngưỡng của loại cây); bỏ trống thì backend dùng ngưỡng rule của từng trạm */
+  getReplay: (from: string, to: string, threshold?: number) =>
+    apiClient.get<Replay>('/reports/replay', { params: { from, to, threshold } }).then((r) => r.data),
 };

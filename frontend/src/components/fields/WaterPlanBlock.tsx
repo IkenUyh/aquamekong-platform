@@ -1,6 +1,7 @@
 import type { Crop } from '../../api/cropApi';
 import type { FieldProfile } from '../../api/fieldApi';
 import { useFieldWaterPlan } from '../../hooks/useFields';
+import { pondName } from '../../utils/fieldCard';
 import { formatSalinity } from '../../utils/salinity';
 import {
   chipDay, planSummary, storageLines, storageNote, strongestMixLine, WATER_DAY_CHIP, waterDayLabel,
@@ -22,7 +23,8 @@ export function WaterPlanBlock({ field, crop, className = '' }: {
   if (isLoading || !plan) return <p className={`text-sm text-gray-400 ${className}`}>Đang lập kế hoạch nước...</p>;
 
   const aquaculture = crop?.category === 'AQUACULTURE';
-  const mix = aquaculture ? null : strongestMixLine(plan.days);
+  const pond = pondName(field, crop);
+  const mix = aquaculture ? null : strongestMixLine(plan.days, pond);
   const anyUnsafe = plan.days.some((d) => d.status === 'EXCEED' || d.status === 'RISK');
   const storage = plan.storage;
 
@@ -46,20 +48,20 @@ export function WaterPlanBlock({ field, crop, className = '' }: {
       </ol>
       <Legend aquaculture={aquaculture} />
 
-      <p className={`num ${anyUnsafe ? 'font-medium text-gray-900' : 'text-gray-700'}`}>{planSummary(plan, aquaculture)}</p>
+      <p className={`num ${anyUnsafe ? 'font-medium text-gray-900' : 'text-gray-700'}`}>{planSummary(plan, aquaculture, pond)}</p>
       {mix && (
         <div className="space-y-0.5">
           <p className="text-gray-700 num">{mix}.</p>
           <p className="text-xs text-gray-400">
-            Tỷ lệ tính với nước ao ngọt ({formatSalinity(plan.pondSalinityAssumed)}‰), làm tròn để nhiều nước ao hơn.
-            Ao đã nhiễm mặn thì phải pha nhiều nước ao hơn nữa.
+            Tỷ lệ tính với nước {pond} ngọt ({formatSalinity(plan.pondSalinityAssumed)}‰), làm tròn để nhiều nước {pond} hơn.
+            {pond.charAt(0).toUpperCase() + pond.slice(1)} đã nhiễm mặn thì phải pha nhiều nước {pond} hơn nữa.
           </p>
         </div>
       )}
 
       {storage && (
         <div className="space-y-0.5 border-t border-gray-100 pt-2">
-          {storageLines(storage).map((line) => <p key={line} className="text-gray-700 num">{line}.</p>)}
+          {storageLines(storage, pond).map((line) => <p key={line} className="text-gray-700 num">{line}.</p>)}
           <p className="text-xs text-gray-400" title={[storage.kcSource, storage.et0Source].filter(Boolean).join('\n')}>
             {storageNote(storage, field.cropCode === 'lua')}
           </p>

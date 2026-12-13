@@ -92,6 +92,12 @@ public final class ActionPlan {
         return new Mix(1, 1);
     }
 
+    /** Cây trồng lâu năm (cây ăn quả, dừa): chỉ một giai đoạn "ca_nam", khác cây theo vụ và nuôi trồng thủy sản */
+    static boolean isOrchard(Crop crop) {
+        return crop.getCategory() == Crop.Category.CROP && crop.getStages() != null && crop.getStages().size() == 1
+                && "ca_nam".equals(crop.getStages().get(0).getCode());
+    }
+
     /** Việc cần làm từ kế hoạch nước, chưa sắp xếp. Trạm mất tín hiệu: chỉ một việc đo mặn trước khi lấy nước. */
     public static List<PlanAction> waterActions(FieldProfile field, FieldDtos.WaterPlan plan, LocalDate today) {
         List<WaterDay> days = plan.days();
@@ -103,6 +109,8 @@ public final class ActionPlan {
         }
         boolean aquaculture = field.getCrop().getCategory() == Crop.Category.AQUACULTURE;
         boolean pond = field.isHasPond();
+        // Vườn cây lâu năm trữ nước ngọt trong mương vườn, không phải ao
+        String pondName = isOrchard(field.getCrop()) ? "mương vườn" : "ao";
         Storage storage = plan.storage();
 
         // Trữ nước: còn ngày an toàn trước ngày mặn đầu tiên
@@ -113,7 +121,7 @@ public final class ActionPlan {
             if (aquaculture) {
                 message = "Lấy đủ nước vào ao nuôi trước hết ngày " + day(fillBy);
             } else if (pond) {
-                message = "Trữ đầy ao trước hết ngày " + day(fillBy) + (extra > 0 ? ", cần thêm khoảng " + m3(extra) : "");
+                message = "Trữ đầy " + pondName + " trước hết ngày " + day(fillBy) + (extra > 0 ? ", cần thêm khoảng " + m3(extra) : "");
             } else {
                 message = "Trữ nước ngọt (bồn, kênh nội đồng) trước hết ngày " + day(fillBy)
                         + (extra > 0 ? ", khoảng " + m3(extra) + " để pha tưới" : "");
@@ -143,10 +151,10 @@ public final class ActionPlan {
                 LocalDate from = run.get(0).date();
                 if (mix.pondOnly()) {
                     out.add(action(POND_ONLY, HIGH, from, last(run).date(), 1.0,
-                            capitalize(span(run)) + " chỉ tưới nước ao, không pha nước sông"));
+                            capitalize(span(run)) + " chỉ tưới nước " + pondName + ", không pha nước sông"));
                 } else {
                     out.add(action(MIX, MEDIUM, from, last(run).date(), mix.value(),
-                            capitalize(span(run)) + " tưới pha " + mix.label() + " nước ao, "
+                            capitalize(span(run)) + " tưới pha " + mix.label() + " nước " + pondName + ", "
                                     + (mix.parts() - mix.pond()) + "/" + mix.parts() + " nước sông"));
                 }
             }
@@ -174,7 +182,7 @@ public final class ActionPlan {
             List<WaterDay> unsafe = days.stream().filter(ActionPlan::unsafe).toList();
             if (storage.pondDaysWithMix() < unsafe.size()) {
                 LocalDate dry = unsafe.get(storage.pondDaysWithMix()).date();
-                out.add(action(POND_EMPTY, HIGH, dry, dry, null, "Ao có thể cạn khoảng ngày " + day(dry)
+                out.add(action(POND_EMPTY, HIGH, dry, dry, null, capitalize(pondName) + " có thể cạn khoảng ngày " + day(dry)
                         + " (pha đúng tỷ lệ thì đủ " + storage.pondDaysWithMix() + " trong " + storage.unsafeDays()
                         + " ngày mặn)"));
             }

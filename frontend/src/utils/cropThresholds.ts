@@ -51,6 +51,16 @@ export function presetFor(presets: WatchPreset[], crop: string | null, threshold
     ?? presets.find((p) => p.crop === crop);
 }
 
+/**
+ * Mức chọn sẵn cho các ruộng của tài khoản: chỉ khi mọi ruộng cùng một cây (vd. doanh nghiệp sầu riêng),
+ * lấy giai đoạn chính của cây đó. Ruộng nhiều cây khác nhau thì không đoán, để người dùng tự chọn.
+ */
+export function presetForCrops(presets: WatchPreset[], cropCodes: string[]): WatchPreset | undefined {
+  const codes = [...new Set(cropCodes)];
+  if (codes.length !== 1) return undefined;
+  return defaultPreset(presets.filter((p) => p.key.startsWith(`${codes[0]}:`)));
+}
+
 /** Tên các cây có ngưỡng này (viết thường), vd. "lúa, nuôi tôm sú" cho nhãn ngưỡng của thẻ cảnh báo sớm */
 export function cropsAtThreshold(crops: Crop[], threshold: number): string[] {
   return crops.filter((c) => c.stages.some((s) => s.maxSalinity === threshold)).map((c) => c.name.toLowerCase());

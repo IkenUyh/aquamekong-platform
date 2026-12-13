@@ -86,6 +86,20 @@ describe('planSummary', () => {
   });
 });
 
+describe('orchard wording', () => {
+  it('says garden ditch instead of pond in every sentence', () => {
+    const p = plan(['SAFE', 'SAFE', 'EXCEED', 'RISK', 'EXCEED', 'SAFE', 'SAFE', 'SAFE'], [0, 0, 0.4, 0, 0.9]);
+    expect(planSummary(p, false, 'mương vườn'))
+      .toBe('Nước sông mặn từ 12/03 (3 trong 8 ngày tới), lấy nước vào mương vườn trước hết ngày 11/03.');
+    expect(planSummary(plan(['EXCEED', 'SAFE']), false, 'mương vườn')).toContain('không lấy nước sông vào mương vườn.');
+    expect(strongestMixLine(p.days, 'mương vườn')).toBe('Ngày mặn nhất (14/03): chỉ tưới nước mương vườn, không pha nước sông');
+    expect(mixText(0.4, 'mương vườn')).toBe('1 phần nước mương vườn, 1 phần nước sông');
+    expect(storageLines(storage({}), 'mương vườn')[1]).toBe('Mương vườn 160 m³ đủ cho 3 trong 5 ngày mặn, nếu pha thì đủ cả 5');
+    expect(storageLines(storage({ pondVolumeM3: null, extraNeededM3: 268 }), 'mương vườn')[1])
+      .toBe('Chưa khai mương vườn trữ nước: cần trữ khoảng 268 m³ nước ngọt cho 5 ngày mặn (đã tính pha)');
+  });
+});
+
 describe('strongestMixLine', () => {
   it('names the day that needs the most pond water', () => {
     const p = plan(['SAFE', 'EXCEED', 'EXCEED', 'SAFE', 'SAFE', 'SAFE', 'SAFE', 'SAFE'], [0, 0.4, 0.7]);
@@ -112,7 +126,7 @@ describe('storageLines', () => {
 
   it('handles fields without a pond or without salty days', () => {
     expect(storageLines(storage({ pondVolumeM3: null, pondDays: 0, pondDaysWithMix: 0, extraNeededM3: 268 }))[1])
-      .toBe('Chưa khai ao trữ: cần trữ khoảng 268 m³ nước ngọt cho 5 ngày mặn (đã tính pha)');
+      .toBe('Chưa khai ao trữ nước: cần trữ khoảng 268 m³ nước ngọt cho 5 ngày mặn (đã tính pha)');
     expect(storageLines(storage({ unsafeDays: 0 }))).toEqual(['Cây cần khoảng 50 m³ nước mỗi ngày']);
   });
 

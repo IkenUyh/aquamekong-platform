@@ -95,4 +95,28 @@ class ReplayServiceTest {
         assertThatThrownBy(() -> service.replay(D1, D1.plusDays(ReplayService.MAX_DAYS)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void cropThresholdAppliesToEveryStationAndChangesWhatCountsAsAboveIt() {
+        List<Station> stations = ReplayService.withThreshold(List.of(a, b), 0.5);
+        assertThat(stations).extracting(Station::threshold).containsExactly(0.5, 0.5);
+        assertThat(stations.get(0).name()).isEqualTo("Trạm A");
+        assertThat(ReplayService.withThreshold(List.of(a, b), null)).containsExactly(a, b);
+
+        // 1,2‰: dưới ngưỡng rule 4‰ của trạm A nhưng đã mặn với sầu riêng (0,5‰)
+        Map<Long, Map<LocalDate, Double>> daily = Map.of(1L, Map.of(D1, 0.3, D1.plusDays(1), 1.2));
+        assertThat(ReplayService.buildDays(List.of(a), daily, D1, D1.plusDays(1)))
+                .extracting(Day::aboveCount).containsExactly(0, 0);
+        assertThat(ReplayService.buildDays(stations.subList(0, 1), daily, D1, D1.plusDays(1)))
+                .extracting(Day::aboveCount).containsExactly(0, 1);
+    }
+
+    @Test
+    void rejectsThresholdOutsideTheSalinityRange() {
+        ReplayService service = new ReplayService(mock(NamedParameterJdbcTemplate.class), mock(MlServiceClient.class));
+
+        assertThatThrownBy(() -> service.replay(D1, D1, 0.0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.replay(D1, D1, 41.0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.replay(D1, D1, Double.NaN)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

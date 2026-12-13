@@ -44,8 +44,20 @@ public class ReplayService {
                 (rs, i) -> new Bounds(rs.getObject("min_date", LocalDate.class), rs.getObject("max_date", LocalDate.class)));
     }
 
-    /** Không chạy trong transaction: lời gọi ML service không giữ connection DB */
     public Replay replay(LocalDate from, LocalDate to) {
+        return replay(from, to, null);
+    }
+
+    /**
+     * Không chạy trong transaction: lời gọi ML service không giữ connection DB.
+     *
+     * @param threshold ngưỡng áp cho mọi trạm (vd. ngưỡng của một loại cây, sầu riêng 0,5‰), null = ngưỡng rule của
+     *                  từng trạm. Cảnh báo vượt ngưỡng và cảnh báo sớm đều tính lại theo ngưỡng này.
+     */
+    public Replay replay(LocalDate from, LocalDate to, Double threshold) {
+        if (threshold != null && !(threshold > 0 && threshold <= 40)) {
+            throw new IllegalArgumentException("Ngưỡng phải lớn hơn 0 và không quá 40‰");
+        }
         if (from.isAfter(to)) {
             throw new IllegalArgumentException("Ngày bắt đầu phải trước ngày kết thúc");
         }
@@ -64,11 +76,12 @@ public class ReplayService {
                 ORDER BY s.name
                 """, new MapSqlParameterSource(),
                 (rs, i) -> {
-                    Double threshold = rs.getObject("threshold", Double.class);
+                    Double ruleThreshold = rs.getObject("threshold", Double.class);
                     return new Station(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
                             rs.getDouble("lat"), rs.getDouble("lon"),
-                            threshold != null ? threshold : ReportService.SALINITY_THRESHOLD);
+                            ruleThreshold != null ? ruleThreshold : ReportService.SALINITY_THRESHOLD);
                 });
+        stations = withThreshold(stations, threshold);
 
         Map<Long, Map<LocalDate, Double>> daily = new HashMap<>();
         jdbc.query("""
@@ -88,6 +101,14 @@ public class ReplayService {
         EarlyWarningEpisodes episodes = earlyWarnings(from, to, stations);
         List<Day> days = buildDays(stations, daily, from, to, episodes.stations());
         return new Replay(from, to, ReportService.SALINITY_THRESHOLD, stations, days, summarize(days, daily, episodes));
+    }
+
+    /** Đặt cùng một ngưỡng cho mọi trạm; null giữ ngưỡng riêng của từng trạm */
+    static List<Station> withThreshold(List<Station> stations, Double threshold) {
+        if (threshold == null) return stations;
+        return stations.stream()
+                .map(s -> new Station(s.id(), s.code(), s.name(), s.latitude(), s.longitude(), threshold))
+                .toList();
     }
 
     private EarlyWarningEpisodes earlyWarnings(LocalDate from, LocalDate to, List<Station> stations) {

@@ -7,6 +7,7 @@ import { useStationsList } from '../hooks/useStations';
 import { Search } from 'lucide-react';
 import type { Station } from '../types';
 import { formatMeasuredAt, formatSalinity, isReporting, riverOf, ONLINE_WINDOW_HOURS, METRIC_LABELS, metricLabel, SALINITY_THRESHOLD } from '../utils/salinity';
+import { provinceLabel } from '../utils/province';
 
 const ALL = '';
 
@@ -77,7 +78,7 @@ export function StationsPage() {
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="font-semibold text-gray-800">{s.name}</p>
-        <p className="text-xs text-gray-400">{[s.province ?? 'Chưa rõ tỉnh', riverOf(s)].filter(Boolean).join(' · ')}</p>
+        <p className="text-xs text-gray-400">{[provinceLabel(s.name, s.province) ?? 'Chưa rõ tỉnh', riverOf(s)].filter(Boolean).join(' · ')}</p>
         <div className="mt-1 text-xs">{statusBadge(s)}</div>
       </div>
       <div className="shrink-0 text-right">
@@ -96,7 +97,7 @@ export function StationsPage() {
     ) },
     { key: 'location', header: rivers.length ? 'Tỉnh/Thành · Sông' : 'Tỉnh/Thành', sortValue: (s) => s.province, render: (s) => (
       <div className="whitespace-nowrap">
-        <p className="text-gray-800">{s.province ?? '—'}</p>
+        <p className="text-gray-800">{provinceLabel(s.name, s.province) ?? '—'}</p>
         {rivers.length > 0 && <p className="text-xs text-gray-400">{riverOf(s) ?? '—'}</p>}
       </div>
     ) },

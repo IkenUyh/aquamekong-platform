@@ -28,6 +28,25 @@ export const SALINITY_CLASS_LABELS: Record<SalinityClass, string> = {
   UNKNOWN: 'Chưa có dữ liệu',
 };
 
+/**
+ * So với một ngưỡng tuỳ chọn (vd. ngưỡng của loại cây): chỉ hai mức, HIGH = vượt ngưỡng, LOW = trong ngưỡng.
+ * Không có mức giữa vì khuyến cáo theo cây chỉ cho một ngưỡng.
+ */
+export function classifyAgainstThreshold(value: number | null | undefined, threshold: number): SalinityClass {
+  if (value == null) return 'UNKNOWN';
+  return value > threshold ? 'HIGH' : 'LOW';
+}
+
+/** Chú giải cho classifyAgainstThreshold, theo thứ tự hiện trên bản đồ */
+export function thresholdLegend(threshold: number): { cls: SalinityClass; label: string }[] {
+  const t = formatNumber(threshold);
+  return [
+    { cls: 'HIGH', label: `Vượt ngưỡng (> ${t}‰)` },
+    { cls: 'LOW', label: `Trong ngưỡng (≤ ${t}‰)` },
+    { cls: 'UNKNOWN', label: SALINITY_CLASS_LABELS.UNKNOWN },
+  ];
+}
+
 /** Nhãn ngắn (marker, badge) */
 export const SALINITY_CLASS_SHORT_LABELS: Record<SalinityClass, string> = {
   LOW: 'Thấp',

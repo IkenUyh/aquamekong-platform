@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/bulletin")
 @RequiredArgsConstructor
-@Tag(name = "Bản tin HTX", description = "Tổng hợp 7 ngày theo trạm theo dõi và link chia sẻ chỉ đọc")
+@Tag(name = "Bản tin vùng trồng", description = "Tổng hợp 7 ngày theo trạm theo dõi và link chia sẻ chỉ đọc")
 public class BulletinController {
 
     private final BulletinService bulletinService;

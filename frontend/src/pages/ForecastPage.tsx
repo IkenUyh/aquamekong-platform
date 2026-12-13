@@ -12,15 +12,24 @@ import { useAuth } from '../contexts/AuthContext';
 import { useStationsList } from '../hooks/useStations';
 import { forecastQueryKey, useStgnnModelInfo } from '../hooks/useForecast';
 import { useEarlyWarningEvaluation, useForecastAccuracy } from '../hooks/useForecastAccuracy';
+import { useCrops } from '../hooks/useCrops';
+import { useFields } from '../hooks/useFields';
+import { presetForCrops, watchPresets } from '../utils/cropThresholds';
 import type { StationAccuracy as StationAccuracyData } from '../api/accuracyApi';
 import type { SalinityForecast, StgnnModelInfo } from '../types';
-import { formatDay, formatFullDate, formatMeasuredAt, formatSalinity, isReporting, SALINITY_THRESHOLD } from '../utils/salinity';
+import { formatDay, formatFullDate, formatMeasuredAt, formatNumber, formatSalinity, isReporting, SALINITY_THRESHOLD } from '../utils/salinity';
 import { Disclaimer } from '../components/Disclaimer';
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // Mô hình (ST-GNN, mô hình rủi ro) chỉ dự báo tới ngày +7, nên trang không cho chọn khung dài hơn
 const FORECAST_DAYS = 7;
 const ALL = '';
+/** Giá trị ô chọn ngưỡng: ngưỡng chung 4‰ */
+const COMMON = '';
+
+/** Ngưỡng đang so: value (‰) và tên để ghép câu ("ngưỡng sầu riêng 0,5‰", "ngưỡng 4‰") */
+interface Limit { value: number; label: string }
+const COMMON_LIMIT: Limit = { value: SALINITY_THRESHOLD, label: `ngưỡng ${SALINITY_THRESHOLD}‰` };
 
 const dayLabel = (iso: string) => ({ weekday: WEEKDAYS[new Date(`${iso}T00:00:00`).getDay()], label: formatDay(iso) });
 
@@ -96,21 +105,21 @@ function StgnnScoreCard({ info }: { info: StgnnModelInfo }) {
 }
 
 /** Nhận xét sinh từ dự báo: trạm sẽ vượt ngưỡng (ngày đầu tiên) và trạm có xu hướng tăng. */
-function buildInsights(items: StationForecast[]): string[] {
+function buildInsights(items: StationForecast[], limit: Limit = COMMON_LIMIT): string[] {
   const ready = items.filter((i) => i.forecasts.length > 0);
   if (ready.length === 0) return [];
 
   const insights: string[] = [];
   const exceeding = ready
-    .map((i) => ({ i, first: i.forecasts.find((f) => f.predictedSalinity > SALINITY_THRESHOLD) }))
+    .map((i) => ({ i, first: i.forecasts.find((f) => f.predictedSalinity > limit.value) }))
     .filter((x) => x.first);
   if (exceeding.length > 0) {
     insights.push(
-      `Dự báo vượt ngưỡng ${SALINITY_THRESHOLD}‰: ` +
+      `Dự báo vượt ${limit.label}: ` +
         exceeding.map(({ i, first }) => `${i.station.name} (từ ${dayLabel(first!.forecastDate).label}, ${formatSalinity(first!.predictedSalinity)}‰)`).join('; ') + '.'
     );
   } else {
-    insights.push(`Không trạm nào được dự báo vượt ngưỡng ${SALINITY_THRESHOLD}‰ trong kỳ dự báo.`);
+    insights.push(`Không trạm nào được dự báo vượt ${limit.label} trong kỳ dự báo.`);
   }
 
   // Mô hình rủi ro: dự báo giữ nguyên số mới nhất, nhưng mức có thể lên tới vượt ngưỡng thì báo trước
@@ -118,14 +127,14 @@ function buildInsights(items: StationForecast[]): string[] {
   const atRisk = ready
     .filter((i) => !exceedingIds.has(i.station.id))
     .map((i) => {
-      const risky = i.forecasts.filter((f) => (f.riskSalinity ?? 0) > SALINITY_THRESHOLD);
+      const risky = i.forecasts.filter((f) => (f.riskSalinity ?? 0) > limit.value);
       return { i, first: risky[0], peak: Math.max(...risky.map((f) => f.riskSalinity ?? 0)) };
     })
     .filter((x) => x.first)
     .sort((a, b) => a.first!.forecastDate.localeCompare(b.first!.forecastDate));
   if (atRisk.length > 0) {
     insights.push(
-      `Có thể vượt ${SALINITY_THRESHOLD}‰, nên trữ nước ngọt trước: ` +
+      `Có thể vượt ${limit.label}, nên trữ nước ngọt trước: ` +
         atRisk.map(({ i, first, peak }) => `${i.station.name} (từ ${dayLabel(first!.forecastDate).label}, có thể tới ${formatSalinity(peak)}‰)`).join('; ') + '.'
     );
   }
@@ -149,8 +158,10 @@ function buildInsights(items: StationForecast[]): string[] {
 }
 
 /** Chi tiết một trạm, mở ngay dưới dòng của trạm trong lưới */
-function StationForecastDetail({ item, date, accuracy, compare, newStation }: {
+function StationForecastDetail({ item, date, accuracy, compare, newStation, limit }: {
   item: StationForecast;
+  /** Ngưỡng đang so: biểu đồ vẽ vạch này và trục luôn chứa nó */
+  limit: Limit;
   date?: string;
   accuracy: { seriesLead: number; station: StationAccuracyData | undefined } | null;
   /** Mở bằng cột sai số: hiện sẵn biểu đồ dự báo đặt cạnh số đo thật */
@@ -161,7 +172,7 @@ function StationForecastDetail({ item, date, accuracy, compare, newStation }: {
   const { station, forecasts } = item;
   const day = forecasts.find((f) => f.forecastDate === date);
   const model = modelLabel(forecasts[0]?.modelVersion, !!newStation);
-  const mayExceed = day?.riskSalinity != null && day.riskSalinity > SALINITY_THRESHOLD && day.predictedSalinity <= SALINITY_THRESHOLD;
+  const mayExceed = day?.riskSalinity != null && day.riskSalinity > limit.value && day.predictedSalinity <= limit.value;
   return (
     <div className="space-y-3 p-4">
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
@@ -172,7 +183,7 @@ function StationForecastDetail({ item, date, accuracy, compare, newStation }: {
         {day?.riskSalinity != null && (
           <span className={mayExceed ? 'text-red-700' : undefined}>
             Có thể lên tới <span className="num">{formatSalinity(day.riskSalinity)}‰</span>
-            {mayExceed && ` · nguy cơ vượt ${SALINITY_THRESHOLD}‰`}
+            {mayExceed && ` · nguy cơ vượt ${limit.label}`}
           </span>
         )}
         {model && <span className="text-gray-500">Mô hình: {model}</span>}
@@ -190,7 +201,7 @@ function StationForecastDetail({ item, date, accuracy, compare, newStation }: {
         </p>
       ) : (
         <div className="h-[180px] rounded-md bg-white p-2">
-          <ForecastChart forecasts={forecasts} heightClass="h-full" />
+          <ForecastChart forecasts={forecasts} heightClass="h-full" threshold={limit.value} />
         </div>
       )}
       {accuracy && <StationAccuracy stationId={station.id} seriesLead={accuracy.seriesLead} accuracy={accuracy.station} defaultOpen={compare} />}
@@ -213,6 +224,19 @@ export function ForecastPage() {
   // Trạm mở bằng cột sai số: hiện sẵn phần so với thực tế
   const [compareId, setCompareId] = useState<number | null>(null);
   const { user } = useAuth();
+
+  // Ngưỡng theo loại cây. null = chưa chọn tay: tài khoản có ruộng cùng một cây (vd. doanh nghiệp sầu riêng) thì lấy
+  // ngưỡng cây đó, không thì ngưỡng chung 4‰. Bỏ mức có cận dưới (nuôi tôm): trang chỉ so ngưỡng trên.
+  const { data: crops } = useCrops();
+  const { data: fields } = useFields();
+  const cropPresets = useMemo(() => (crops ? watchPresets(crops).filter((p) => p.minThreshold == null) : []), [crops]);
+  const [pickedPreset, setPickedPreset] = useState<string | null>(null);
+  const fieldPreset = presetForCrops(cropPresets, (fields ?? []).filter((f) => f.mine).map((f) => f.cropCode));
+  const presetKey = pickedPreset ?? fieldPreset?.key ?? COMMON;
+  const cropPreset = cropPresets.find((p) => p.key === presetKey);
+  const limit: Limit = cropPreset
+    ? { value: cropPreset.threshold, label: `ngưỡng ${cropPreset.crop.toLowerCase()} ${formatNumber(cropPreset.threshold)}‰` }
+    : COMMON_LIMIT;
 
   const provinces = useMemo(
     () => [...new Set(stations.map((s) => s.province).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b, 'vi')),
@@ -255,7 +279,7 @@ export function ForecastPage() {
   const { data: modelInfo } = useStgnnModelInfo();
   // Ngày dữ liệu cuối của ST-GNN, khi đã cũ hơn hôm nay
   const dataUntil = items.flatMap((i) => i.forecasts).find((f) => f.dataUntil)?.dataUntil ?? null;
-  const insights = buildInsights(items);
+  const insights = buildInsights(items, limit);
   const pending = items.filter((i) => i.isLoading).length;
   // Xếp theo số đo hiện tại: biết ngay từ đầu nên các dòng không nhảy chỗ khi từng dự báo về; trạm mặn nhất lên đầu
   const sortedItems = [...items].sort((a, b) => (b.station.latestSalinity ?? -1) - (a.station.latestSalinity ?? -1));
@@ -313,6 +337,18 @@ export function ForecastPage() {
                 <option value={ALL}>Tất cả</option>
                 {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
+            </div>
+
+            <div>
+              <label htmlFor="forecast-threshold" className="field-label">So với ngưỡng của</label>
+              <select id="forecast-threshold" value={presetKey} onChange={(e) => setPickedPreset(e.target.value)} className={selectClass}>
+                <option value={COMMON}>Ngưỡng chung ({SALINITY_THRESHOLD}‰)</option>
+                {cropPresets.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+              </select>
+              {cropPreset?.source && <p className="mt-1 text-[11px] text-gray-400 text-pretty break-words">Nguồn: {cropPreset.source}</p>}
+              {pickedPreset == null && fieldPreset && (
+                <p className="mt-1 text-[11px] text-gray-500">Chọn sẵn theo ruộng của bạn.</p>
+              )}
             </div>
 
             <fieldset>
@@ -409,7 +445,7 @@ export function ForecastPage() {
                 expandedId={expandedId}
                 onToggle={(id) => { setCompareId(null); setExpandedId((prev) => (prev === id ? null : id)); }}
                 renderDetail={(item) => (
-                  <StationForecastDetail item={item} date={selectedDate} compare={compareId === item.station.id}
+                  <StationForecastDetail item={item} date={selectedDate} compare={compareId === item.station.id} limit={limit}
                     newStation={modelRule?.isNewStation(item.station.id) ? { years: modelRule.years } : null}
                     accuracy={accuracy ? { seriesLead: accuracy.seriesLead, station: accuracy.stations.find((a) => a.stationId === item.station.id) } : null} />
                 )}
@@ -419,6 +455,7 @@ export function ForecastPage() {
                   onCompare: (id) => { setCompareId(id); setExpandedId(id); },
                 } : undefined}
                 modelRule={modelRule}
+                cropThreshold={cropPreset?.threshold}
               />
             )}
 
@@ -456,6 +493,7 @@ export function ForecastPage() {
                   salinity: forecastOn(forecasts, selectedDate)?.predictedSalinity,
                 }))}
                 focusId={expandedId}
+                threshold={cropPreset?.threshold}
               />
             </div>
           </div>
