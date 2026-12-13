@@ -95,11 +95,15 @@ export function SowingPicker({ stationId, cropCode, varietyDays, plantedOn, onPi
   );
 }
 
-/** Thẻ ruộng: gợi ý ngày gieo cho vụ tới, chỉ khi ruộng chưa gieo hoặc đã quá số ngày của giống */
+/**
+ * Thẻ ruộng: lịch gieo né mặn cho mọi ruộng lúa (cây chia giai đoạn, có số ngày của giống). Chưa gieo hoặc đang
+ * trong vụ thì đánh dấu ngày gieo của ruộng; đã quá số ngày của giống thì là lịch cho vụ tới, không đánh dấu.
+ * Cây không chia giai đoạn (cây ăn trái, thuỷ sản) không có ngày gieo nên không có lịch.
+ */
 export function SowingCalendarBlock({ field, className = '', disclaimer = true }: {
   field: FieldProfile; className?: string; disclaimer?: boolean;
 }) {
-  const show = !!field.stage && (field.stage.beforePlanting || field.stage.pastHarvest) && field.stationId != null;
+  const show = !!field.stage && field.varietyDays != null && field.stationId != null;
   const { data: cal, isError } = useFieldSowingCalendar(show ? field.id : null);
   if (!show || isError || !cal) return null;
   return (
@@ -107,7 +111,7 @@ export function SowingCalendarBlock({ field, className = '', disclaimer = true }
       <p className="mb-2 text-sm font-medium text-gray-900">
         {field.stage?.pastHarvest ? 'Lịch gieo vụ tới' : 'Lịch gieo né mặn'}
       </p>
-      <SowingStrip calendar={cal} plantedOn={field.stage?.beforePlanting ? field.plantedOn : null} disclaimer={disclaimer} />
+      <SowingStrip calendar={cal} plantedOn={field.stage?.pastHarvest ? null : field.plantedOn} disclaimer={disclaimer} />
     </div>
   );
 }

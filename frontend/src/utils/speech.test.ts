@@ -13,8 +13,8 @@ const day = (date: string): WaterDay => ({
 describe('toSpeech', () => {
   it('reads dates as day and month', () => {
     expect(spokenDate('2026-11-16')).toBe('ngày 16 tháng 11');
-    expect(toSpeech('Có, tới hết ngày 15/11; từ 16/11 nước sông mặn.'))
-      .toBe('Có, tới hết ngày 15 tháng 11; từ ngày 16 tháng 11 nước sông mặn.');
+    expect(toSpeech('Được tới hết ngày 15/11; từ 16/11 nước sông mặn.'))
+      .toBe('Được tới hết ngày 15 tháng 11; từ ngày 16 tháng 11 nước sông mặn.');
     expect(toSpeech('Ngày 03/12 không lấy nước')).toBe('ngày 3 tháng 12 không lấy nước');
   });
 
@@ -29,7 +29,7 @@ describe('toSpeech', () => {
 describe('planSpeech', () => {
   const plan: FieldPlan = {
     verdict: 'YELLOW',
-    headline: 'Có, tới hết ngày 15/11; từ 16/11 nước sông mặn.',
+    headline: 'Được tới hết ngày 15/11; từ 16/11 nước sông mặn.',
     actions: [
       action('STORE', '2026-11-14', 'Trữ nước ngọt (bồn, kênh nội đồng) trước hết ngày 15/11'),
       action('FERTILIZE', '2026-11-15', 'Bón thúc trước khi mặn'),
@@ -41,7 +41,7 @@ describe('planSpeech', () => {
 
   it('reads the headline and the first three actions, no slash dates or ‰ left', () => {
     const text = planSpeech(plan);
-    expect(text).toBe('Tuần này lấy nước được không? Có, tới hết ngày 15 tháng 11; từ ngày 16 tháng 11 nước sông mặn. '
+    expect(text).toBe('Tuần này lấy nước được không? Được tới hết ngày 15 tháng 11; từ ngày 16 tháng 11 nước sông mặn. '
       + 'Việc cần làm. Trữ nước ngọt (bồn, kênh nội đồng) trước hết ngày 15 tháng 11. '
       + 'Ngày mai: Bón thúc trước khi mặn. '
       + 'Từ ngày 16 tháng 11 tới ngày 21 tháng 11 không lấy nước sông tưới: mặn tới 8 phần nghìn, ngưỡng 4 phần nghìn.');
