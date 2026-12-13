@@ -204,7 +204,7 @@ function StationForecastDetail({ item, date, accuracy, compare, newStation, limi
           <ForecastChart forecasts={forecasts} heightClass="h-full" threshold={limit.value} />
         </div>
       )}
-      {accuracy && <StationAccuracy stationId={station.id} seriesLead={accuracy.seriesLead} accuracy={accuracy.station} defaultOpen={compare} />}
+      {accuracy && <StationAccuracy stationId={station.id} seriesLead={accuracy.seriesLead} defaultOpen={compare} />}
     </div>
   );
 }
