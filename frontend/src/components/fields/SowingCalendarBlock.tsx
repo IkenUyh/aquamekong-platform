@@ -17,10 +17,12 @@ const LEGEND: SowingLevel[] = ['GOOD', 'SOME', 'BAD'];
  * Dải màu các ngày gieo 01/09 → 28/02: mỗi ô là một ngày gieo thử trên các mùa khô đã qua. Bấm một ô để chọn ngày đó
  * (khi có onPick). Ngày đã chọn có câu "Gieo ngày này: trổ khoảng ..., 2/5 năm gặp mặn ...".
  */
-export function SowingStrip({ calendar: cal, plantedOn, onPick }: {
+export function SowingStrip({ calendar: cal, plantedOn, onPick, disclaimer = true }: {
   calendar: SowingCalendar;
   plantedOn?: string | null;
   onPick?: (date: string) => void;
+  /** false khi nơi chứa đã có lời nhắc tham khảo (thẻ ruộng), để khỏi lặp */
+  disclaimer?: boolean;
 }) {
   const picked = plantedOn ? candidateFor(cal, plantedOn) : null;
   const outside = !!plantedOn && seasonOffset(plantedOn) == null;
@@ -65,7 +67,7 @@ export function SowingStrip({ calendar: cal, plantedOn, onPick }: {
       )}
       {suggestionLines(cal).map((line) => <p key={line} className="text-gray-700 num">{line}</p>)}
       <p className="text-xs text-gray-500">{basisText(cal)}</p>
-      <Disclaimer />
+      {disclaimer && <Disclaimer />}
     </div>
   );
 }
@@ -94,7 +96,9 @@ export function SowingPicker({ stationId, cropCode, varietyDays, plantedOn, onPi
 }
 
 /** Thẻ ruộng: gợi ý ngày gieo cho vụ tới, chỉ khi ruộng chưa gieo hoặc đã quá số ngày của giống */
-export function SowingCalendarBlock({ field, className = '' }: { field: FieldProfile; className?: string }) {
+export function SowingCalendarBlock({ field, className = '', disclaimer = true }: {
+  field: FieldProfile; className?: string; disclaimer?: boolean;
+}) {
   const show = !!field.stage && (field.stage.beforePlanting || field.stage.pastHarvest) && field.stationId != null;
   const { data: cal, isError } = useFieldSowingCalendar(show ? field.id : null);
   if (!show || isError || !cal) return null;
@@ -103,7 +107,7 @@ export function SowingCalendarBlock({ field, className = '' }: { field: FieldPro
       <p className="mb-2 text-sm font-medium text-gray-900">
         {field.stage?.pastHarvest ? 'Lịch gieo vụ tới' : 'Lịch gieo né mặn'}
       </p>
-      <SowingStrip calendar={cal} plantedOn={field.stage?.beforePlanting ? field.plantedOn : null} />
+      <SowingStrip calendar={cal} plantedOn={field.stage?.beforePlanting ? field.plantedOn : null} disclaimer={disclaimer} />
     </div>
   );
 }

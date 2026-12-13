@@ -45,7 +45,8 @@ export function ActionPlanBlock({ field, className = '' }: { field: FieldProfile
           ))}
         </ol>
       )}
-      {takeWater && <p className="text-gray-600 num">{takeWater.message}.</p>}
+      {/* Không có việc nào khác thì câu trả lời ở trên đã nói lấy nước được */}
+      {takeWater && groups.length > 0 && <p className="text-gray-600 num">{takeWater.message}.</p>}
       {hasFertilizer && <p className="text-xs text-gray-400">{FERTILIZER_DISCLAIMER}</p>}
     </div>
   );
