@@ -16,6 +16,8 @@ interface MiniMapProps {
   height?: string;
   /** Bay tới marker này và mở popup của nó */
   focusId?: number | string | null;
+  /** Bấm vào marker (popup vẫn mở như thường) */
+  onMarkerClick?: (id: MiniMapProps['markers'][number]['id']) => void;
 }
 
 type MarkerPoint = MiniMapProps['markers'][number];
@@ -98,7 +100,7 @@ function FocusMarker({ marker, markers, refs }: {
   return null;
 }
 
-export function MiniMap({ markers, center = [10.0, 105.5], zoom = 7, height = '400px', focusId = null }: MiniMapProps) {
+export function MiniMap({ markers, center = [10.0, 105.5], zoom = 7, height = '400px', focusId = null, onMarkerClick }: MiniMapProps) {
   const markerRefs = useRef(new Map<MarkerPoint['id'], L.Marker>()).current;
   const focused = focusId == null ? undefined : markers.find((m) => m.id === focusId);
 
@@ -123,6 +125,7 @@ export function MiniMap({ markers, center = [10.0, 105.5], zoom = 7, height = '4
             position={[m.lat, m.lng]} 
             icon={createIcon(m.color)}
             ref={(ref) => { if (ref) markerRefs.set(m.id, ref); else markerRefs.delete(m.id); }}
+            eventHandlers={onMarkerClick ? { click: () => onMarkerClick(m.id) } : undefined}
           >
             {m.label && (
               <Popup className="text-xs font-semibold px-2 py-1">{m.label}</Popup>

@@ -5,6 +5,7 @@ import {
   classifyAgainstThreshold, classifySalinity, formatDay, formatMeasuredAt, formatNumber, formatSalinity, SALINITY_THRESHOLD,
 } from '../utils/salinity';
 import { provinceLabel } from '../utils/province';
+import { forecastRowId } from '../utils/forecastRow';
 
 export interface StationForecast {
   station: Station;
@@ -113,7 +114,7 @@ export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, 
                 && forecasts.some((f) => f.modelVersion?.startsWith('gb-risk'));
               return (
                 <Fragment key={station.id}>
-                  <tr className={expanded ? 'bg-primary-50/40' : 'hover:bg-gray-50'}>
+                  <tr id={forecastRowId(station.id)} className={`scroll-mt-2 ${expanded ? 'bg-primary-50/40' : 'hover:bg-gray-50'}`}>
                     <th scope="row" className={`sticky left-0 z-10 border-b border-gray-100 px-3 py-2 text-left font-normal ${expanded ? 'bg-primary-50' : 'bg-white'}`}>
                       <button type="button" onClick={() => onToggle(station.id)} aria-expanded={expanded}
                         className="flex w-full min-w-[140px] max-w-[220px] items-start gap-1.5 text-left">
