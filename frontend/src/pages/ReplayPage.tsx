@@ -113,7 +113,7 @@ function EarlyWarningSummary({ summary, thresholdText }: { summary: ReplayEarlyW
 }
 
 /**
- * thresholdText: ngưỡng đang dùng, viết thường để ghép câu ("theo ngưỡng sầu riêng 0,5‰ cho mọi trạm").
+ * thresholdText: ngưỡng đang dùng, viết thường để ghép câu ("theo ngưỡng lúa – mạ 1‰ cho mọi trạm").
  * Đổi ngưỡng không đổi key nên vẫn giữ ngày và trạm đang xem.
  */
 function Player({ replay, thresholdText, mapThreshold, comparePick, onComparePick }: {

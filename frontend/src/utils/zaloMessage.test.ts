@@ -33,6 +33,17 @@ describe('zaloMessage', () => {
       + 'nên trữ nước ngọt vào ao, mương vườn chậm nhất ngày 11/01.');
   });
 
+  it('tells rice farmers to take water into the field and stop pumping from the canal', () => {
+    const rice = (extra: object) => row({ cropLabel: 'Lúa', stageName: 'Đẻ nhánh', threshold: 4, ...extra });
+    const text = zaloMessage(bulletin([
+      station('Cầu Cả Mới Lớn - GQ - KG', [rice({ verdict: 'YELLOW', fillBy: '2025-01-11', days: days('SAFE', 'SAFE', 'EXCEED') })]),
+      station('Phà Thủy Liễu - GQ - KG', [rice({ verdict: 'RED', days: days('EXCEED', 'EXCEED') })]),
+    ]), 'Công ty Lúa gạo Gò Quao');
+    expect(text).toContain('- Mặn tại Cầu Cả Mới Lớn dự kiến vượt ngưỡng lúa 4‰ từ ngày 12/01, '
+      + 'nên lấy nước vào ruộng chậm nhất ngày 11/01, ngưng bơm nước kênh từ ngày 12/01.');
+    expect(text).toContain('- Mặn tại Phà Thủy Liễu dự kiến vượt ngưỡng lúa 4‰ từ ngày 10/01, ngưng bơm nước kênh vào ruộng.');
+  });
+
   it('says to stop taking river water when salinity is already above the threshold today', () => {
     const text = zaloMessage(bulletin([station('Thành Thành Công - GT - BT', [row({ verdict: 'RED', days: days('EXCEED', 'EXCEED') })])]), 'DN');
     expect(text).toContain('từ ngày 10/01, nên dùng nước đã trữ trong ao, mương vườn, ngưng lấy nước sông.');

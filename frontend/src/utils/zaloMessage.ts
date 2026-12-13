@@ -36,6 +36,11 @@ function limitText(row: BulletinRow): string {
     : `ngưỡng ${row.cropLabel.toLowerCase()} ${formatNumber(row.threshold)}‰`;
 }
 
+/** Ruộng lúa: lấy nước vào ruộng, bơm từ kênh (không trữ vào ao, mương vườn như vườn cây) */
+function isRice(row: BulletinRow): boolean {
+  return /^lúa/i.test(row.cropLabel.trim());
+}
+
 function rowLine(station: BulletinStation, row: BulletinRow, from: string, until: string): string {
   const place = shortStationName(station.stationName);
   if (!station.reporting) {
@@ -47,9 +52,13 @@ function rowLine(station: BulletinStation, row: BulletinRow, from: string, until
     if (row.aquaculture) {
       return `Độ mặn tại ${place} dự kiến ra ngoài ${limitText(row)} từ ngày ${formatDay(exceed.date)}, ngưng lấy nước vào ao nuôi.`;
     }
-    const store = row.fillBy
-      ? `nên trữ nước ngọt vào ao, mương vườn chậm nhất ngày ${formatDay(row.fillBy)}`
-      : 'nên dùng nước đã trữ trong ao, mương vườn, ngưng lấy nước sông';
+    const store = isRice(row)
+      ? (row.fillBy
+        ? `nên lấy nước vào ruộng chậm nhất ngày ${formatDay(row.fillBy)}, ngưng bơm nước kênh từ ngày ${formatDay(exceed.date)}`
+        : 'ngưng bơm nước kênh vào ruộng')
+      : row.fillBy
+        ? `nên trữ nước ngọt vào ao, mương vườn chậm nhất ngày ${formatDay(row.fillBy)}`
+        : 'nên dùng nước đã trữ trong ao, mương vườn, ngưng lấy nước sông';
     return `Mặn tại ${place} dự kiến vượt ${limitText(row)} từ ngày ${formatDay(exceed.date)}, ${store}.`;
   }
   if (risk) {

@@ -31,7 +31,7 @@ export function ZaloMessageCard({ bulletin, sender, shareUrl }: {
           <span className="rounded-full border border-gray-300 bg-gray-50 px-3 py-0.5 text-base text-gray-700">Bản mô phỏng</span>
         </div>
         <p className="text-lg text-gray-700">
-          App chưa tự gửi Zalo. Bấm sao chép rồi dán vào nhóm Zalo của vùng trồng.
+          App chưa tự gửi Zalo. Bấm sao chép rồi dán vào nhóm Zalo của nông dân trong vùng.
         </p>
       </div>
       <p className="whitespace-pre-wrap break-words rounded-xl bg-gray-50 p-4 text-lg text-gray-900">{text}</p>

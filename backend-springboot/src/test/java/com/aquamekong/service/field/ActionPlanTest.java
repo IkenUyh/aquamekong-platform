@@ -222,6 +222,49 @@ class ActionPlanTest {
         assertThat(built.headline()).startsWith("Chưa biết");
     }
 
+    private static Crop rice() {
+        Crop rice = Crop.builder().code("lua").name("Lúa").category(Crop.Category.CROP).build();
+        rice.setStages(List.of(
+                CropStage.builder().code("de_nhanh").name("Đẻ nhánh").stageOrder(1).flexible(true).maxSalinity(4.0).build(),
+                CropStage.builder().code("chin").name("Chín").stageOrder(2).durationDays(30).maxSalinity(4.0).build()));
+        return rice;
+    }
+
+    @Test
+    void riceTakesWaterIntoTheFieldAndStopsPumpingFromTheCanal() {
+        FieldProfile f = FieldProfile.builder().id(10L).name("Ruộng A").crop(rice()).varietyDays(95)
+                .plantedOn(TODAY.minusDays(20)).hasPond(false).build();
+
+        List<PlanAction> actions = ActionPlan.waterActions(f, plan(saltyWeek(), null), TODAY);
+
+        assertThat(messages(actions)).containsExactly(
+                "Lấy nước vào ruộng trước hết ngày 15/11, trữ thêm nước ngọt ở kênh nội đồng nếu có",
+                "Ngưng bơm nước kênh vào ruộng từ 16/11 tới 20/11: mặn tới 20‰, ngưỡng 4‰",
+                "Lấy nước được: 14/11–15/11, 21/11");
+    }
+
+    @Test
+    void riceNotYetSownIsToldToPutOffSowingPastTheSalt() {
+        FieldProfile f = FieldProfile.builder().id(10L).name("Ruộng A").crop(rice()).varietyDays(95)
+                .plantedOn(TODAY.plusDays(3)).hasPond(true).pondVolumeM3(300.0).build();
+
+        List<PlanAction> actions = ActionPlan.waterActions(f, plan(saltyWeek(), null), TODAY);
+
+        assertThat(actions).filteredOn(a -> ActionPlan.SOWING_DELAY.equals(a.kind())).singleElement()
+                .satisfies(a -> {
+                    assertThat(a.from()).isEqualTo(TODAY);
+                    assertThat(a.priority()).isEqualTo(ActionPlan.HIGH);
+                    assertThat(a.message()).isEqualTo(
+                            "Chưa nên xuống giống ngày 17/11: từ 16/11 nước sông có thể mặn tới 20‰, lùi ngày gieo qua đợt mặn này");
+                });
+        assertThat(actions.get(0).message()).isEqualTo("Lấy nước vào ruộng trước hết ngày 15/11, trữ đầy ao");
+
+        FieldProfile sown = FieldProfile.builder().id(10L).name("Ruộng A").crop(rice()).varietyDays(95)
+                .plantedOn(TODAY.minusDays(1)).hasPond(true).build();
+        assertThat(ActionPlan.waterActions(sown, plan(saltyWeek(), null), TODAY))
+                .noneMatch(a -> ActionPlan.SOWING_DELAY.equals(a.kind()));
+    }
+
     @Test
     void stageChangeToAStricterThresholdIsAnnounced() {
         Crop rice = Crop.builder().code("lua").name("Lúa").category(Crop.Category.CROP).build();
