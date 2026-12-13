@@ -39,6 +39,17 @@ export interface VerificationPoint {
   modelVersion: string;
 }
 
+/**
+ * GET /forecasts/station/{id}/rerun: dự báo chạy lại trên mùa khô hiện tại bằng mô hình rủi ro chỉ học số đo tới
+ * trainedUntil, đặt cạnh số đo thật; cho những ngày app chưa lưu dự báo
+ */
+export interface RerunResult {
+  available: boolean;
+  modelVersion: string | null;
+  trainedUntil: string | null;
+  points: VerificationPoint[];
+}
+
 /** Điểm cảnh báo sớm của một ngưỡng trong một mùa khô (mô phỏng đúng cách app báo người theo dõi trạm) */
 export interface EarlyWarningScore {
   threshold: number;
@@ -100,6 +111,8 @@ export const accuracyApi = {
   earlyWarning: () => apiClient.get<EarlyWarningEvaluation>('/forecasts/early-warning').then((r) => r.data),
   verification: (stationId: number, days = 30) =>
     apiClient.get<VerificationPoint[]>(`/forecasts/station/${stationId}/verification`, { params: { days } }).then((r) => r.data),
+  rerun: (stationId: number, days = 90) =>
+    apiClient.get<RerunResult>(`/forecasts/station/${stationId}/rerun`, { params: { days } }).then((r) => r.data),
 };
 
 /** % mô hình tốt hơn giữ nguyên số mới nhất (âm = kém hơn), làm tròn */

@@ -107,20 +107,29 @@ def _forecast_score(scored: pd.DataFrame, first_days: Dict[int, date]) -> dict:
     return {"stations": int(mature["station_id"].nunique()), "byLead": by_lead}
 
 
-def _season_grid(test: pd.DataFrame, start: date, end: date) -> Dict[str, dict]:
-    """Mỗi trạm: số mới nhất và mức có thể lên tới (+1..+7 ngày) của từng sáng trong mùa; None = sáng đó không có dự báo."""
+def _season_grid(test: pd.DataFrame, start: date, end: date, first_days: Dict[int, date]) -> Dict[str, dict]:
+    """
+    Mỗi trạm, từng sáng trong mùa: số mới nhất, mức có thể lên tới (+1..+7 ngày) và số dự báo app lẽ ra hiển thị
+    (+1..+7, theo uses_model như forecast()); None = sáng đó không có dự báo.
+    """
     days = (end - start).days + 1
+    horizons = range(1, ep.WARNING_HORIZON + 1)
     stations = {}
     for sid, g in test.groupby("station_id"):
         latest: List[Optional[float]] = [None] * days
         risk: List[Optional[List[Optional[float]]]] = [None] * days
-        wide = g.pivot(index="issued", columns="h", values="upper").reindex(columns=range(1, ep.WARNING_HORIZON + 1))
+        value: List[Optional[List[Optional[float]]]] = [None] * days
+        wide = g.pivot(index="issued", columns="h", values="upper").reindex(columns=horizons)
+        medians = g.pivot(index="issued", columns="h", values="median").reindex(columns=horizons)
         s0 = g[g["h"] == 1].set_index("issued")["s0"]
         for issued, levels in wide.iterrows():
             i = (issued.date() - start).days
-            latest[i] = _round(s0.get(issued))
+            level = s0.get(issued)
+            mature = is_mature(first_days.get(int(sid)), issued.date())
+            latest[i] = _round(level)
             risk[i] = [_round(v) for v in levels.to_numpy(dtype=float)]
-        stations[str(int(sid))] = {"latest": latest, "risk": risk}
+            value[i] = [_round(medians.at[issued, h] if uses_model(mature, h) else level) for h in horizons]
+        stations[str(int(sid))] = {"latest": latest, "risk": risk, "value": value}
     return stations
 
 
@@ -144,7 +153,7 @@ def train_all(panel: pd.DataFrame, data_version=None) -> Tuple[RiskModel, dict, 
         test = test.assign(lower=lower, median=median, upper=upper)
 
         scored = test[test["target"].notna() & (test["target_day"] <= end_ts)]
-        grid = _season_grid(test, start, end)
+        grid = _season_grid(test, start, end, first_days)
         thresholds = []
         for threshold in THRESHOLDS:
             scores = [ep.score(ep.simulate(start, data["latest"], data["risk"], threshold),
@@ -163,7 +172,8 @@ def train_all(panel: pd.DataFrame, data_version=None) -> Tuple[RiskModel, dict, 
             "thresholds": thresholds,
             "forecast": _forecast_score(scored, first_days),
         })
-        seasons_data.append({"label": label, "from": start.isoformat(), "to": end.isoformat(), "stations": grid})
+        seasons_data.append({"label": label, "from": start.isoformat(), "to": end.isoformat(),
+                             "trainedUntil": (start - timedelta(days=1)).isoformat(), "stations": grid})
 
     meta = {
         "modelVersion": MODEL_VERSION,
@@ -244,7 +254,8 @@ class EarlyWarningService:
         try:
             self._ensure_loaded()
             version = data_loader.latest_measurement_id()
-            if not force and self._meta is not None and self._meta.get("dataVersion") == version:
+            if (not force and self._meta is not None and self._meta.get("dataVersion") == version
+                    and not self._backtest_lacks_rerun()):
                 return False
             panel = load_panel()
             if panel["salinity"].notna().sum() == 0:
@@ -261,6 +272,11 @@ class EarlyWarningService:
             return True
         finally:
             self._refresh_lock.release()
+
+    def _backtest_lacks_rerun(self) -> bool:
+        """backtest.json ghi trước khi có số dự báo chạy lại ("value"): học lại một lần, mô hình cũ vẫn dự báo trong lúc đó"""
+        return self._backtest is not None and any(
+            "value" not in data for season in self._backtest["seasons"] for data in season["stations"].values())
 
     def _save(self, model: RiskModel, meta: dict, backtest: dict) -> None:
         self._dir.mkdir(parents=True, exist_ok=True)
@@ -349,5 +365,36 @@ class EarlyWarningService:
                         stations.setdefault(sid, []).append(item)
         return {"available": True, "modelVersion": self._meta["modelVersion"], "seasons": seasons, "stations": stations}
 
+
+    def rerun(self, station_id: int, first: date, last: date) -> dict:
+        """
+        Số dự báo app lẽ ra hiển thị cho các ngày [first, last] ở một trạm, chạy lại bằng mô hình của từng mùa khô (chỉ
+        học số đo trước mùa đó, nên không thấy đáp án); chỉ có trong các mùa khô đã chạy lại.
+        """
+        self._ensure_loaded()
+        if self._backtest is None:
+            return {"available": False, "modelVersion": None, "seasons": [], "points": []}
+        seasons, points = [], []
+        for season in self._backtest["seasons"]:
+            data = season["stations"].get(str(int(station_id)))
+            if data is None or "value" not in data:
+                continue
+            start = date.fromisoformat(season["from"])
+            used = False
+            for i, values in enumerate(data["value"]):
+                if values is None:
+                    continue
+                issued = start + timedelta(days=i)
+                for h, predicted in enumerate(values, start=1):
+                    day = issued + timedelta(days=h)
+                    if predicted is None or day < first or day > last:
+                        continue
+                    used = True
+                    points.append({"issuedOn": issued.isoformat(), "forecastDate": day.isoformat(),
+                                   "leadDays": h, "predicted": predicted})
+            if used:
+                seasons.append({"label": season["label"], "from": season["from"], "to": season["to"],
+                                "trainedUntil": season.get("trainedUntil")})
+        return {"available": True, "modelVersion": self._meta["modelVersion"], "seasons": seasons, "points": points}
 
 early_warning = EarlyWarningService()

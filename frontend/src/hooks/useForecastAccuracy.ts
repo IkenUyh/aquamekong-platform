@@ -28,3 +28,13 @@ export function useForecastVerification(stationId: number, enabled: boolean, day
     staleTime: 60 * 60 * 1000,
   });
 }
+
+/** Dự báo chạy lại trên mùa khô hiện tại, đổi khi mô hình học lại (sau số đo mới) */
+export function useForecastRerun(stationId: number, enabled: boolean, days = 90) {
+  return useQuery({
+    queryKey: ['forecasts', 'rerun', stationId, days],
+    queryFn: () => accuracyApi.rerun(stationId, days),
+    enabled,
+    staleTime: 60 * 60 * 1000,
+  });
+}

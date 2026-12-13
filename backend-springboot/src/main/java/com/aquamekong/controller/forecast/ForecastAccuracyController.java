@@ -1,5 +1,6 @@
 package com.aquamekong.controller.forecast;
 
+import com.aquamekong.dto.forecast.RerunDto;
 import com.aquamekong.dto.forecast.VerificationPointDto;
 import com.aquamekong.service.forecast.ForecastAccuracyService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,5 +42,12 @@ public class ForecastAccuracyController {
     public ResponseEntity<List<VerificationPointDto>> verification(@PathVariable Long stationId,
                                                                    @RequestParam(defaultValue = "30") int days) {
         return ResponseEntity.ok(accuracyService.verification(stationId, days));
+    }
+
+    @GetMapping("/station/{stationId}/rerun")
+    @Operation(summary = "Dự báo của trạm chạy lại trên mùa khô, đặt cạnh số đo thật",
+            description = "Mô hình rủi ro của mùa chỉ học số đo trước mùa đó; cho các ngày chưa có dự báo đã lưu. days: 1-90 (mặc định 90)")
+    public ResponseEntity<RerunDto> rerun(@PathVariable Long stationId, @RequestParam(defaultValue = "90") int days) {
+        return ResponseEntity.ok(accuracyService.rerun(stationId, days));
     }
 }
