@@ -178,7 +178,7 @@ export function BulletinView({
                   <div className="min-w-0 space-y-1">
                     <h2 className="text-xl font-bold text-primary">
                       Trạm {station.stationName}
-                      {station.province ? ` (${provinceLabel(station.stationName, station.province)})` : ''}
+                      {station.province ? ` · ${provinceLabel(station.stationName, station.province)}` : ''}
                     </h2>
                     <p className={`text-lg num ${station.reporting ? 'text-gray-700' : 'font-semibold text-yellow-900'}`}>
                       {stationStatusLine(station)}

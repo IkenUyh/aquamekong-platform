@@ -13,6 +13,8 @@ interface ForecastChartProps {
    * dữ liệu như cũ (bảng bên của bản đồ: số nhỏ vẫn đọc được độ lên xuống).
    */
   threshold?: number;
+  /** Mức cảnh báo (vàng) dưới ngưỡng, vd. ngưỡng lúa của vùng 2‰ */
+  warnThreshold?: number;
   /** Lớp Tailwind cho chiều cao; "h-full" để vừa khung chứa (khung thấp hơn mà để 180px thì biểu đồ tràn, đè lên nút bên dưới) */
   heightClass?: string;
 }
@@ -23,7 +25,7 @@ function chartTop(dataMax: number, threshold: number): number {
   return top < 2 ? Math.ceil(top * 10) / 10 : Math.ceil(top);
 }
 
-export function ForecastChart({ forecasts, heightClass = 'h-[180px]', threshold: thresholdProp }: ForecastChartProps) {
+export function ForecastChart({ forecasts, heightClass = 'h-[180px]', threshold: thresholdProp, warnThreshold }: ForecastChartProps) {
   const threshold = thresholdProp ?? SALINITY_THRESHOLD;
   const data = forecasts.map((f) => ({
     date: formatDay(f.forecastDate),
@@ -98,8 +100,14 @@ export function ForecastChart({ forecasts, heightClass = 'h-[180px]', threshold:
           />
           <ReferenceLine
             y={threshold} stroke={SALINITY_CLASS_COLORS.HIGH} strokeDasharray="4 4"
-            label={{ value: `Ngưỡng ${formatNumber(threshold)}‰`, position: 'insideTopRight', fill: '#b91c1c', fontSize: 10 }}
+            label={{ value: `${warnThreshold != null ? 'Nguy hiểm' : 'Ngưỡng'} ${formatNumber(threshold)}‰`, position: 'insideTopRight', fill: '#b91c1c', fontSize: 10 }}
           />
+          {warnThreshold != null && (
+            <ReferenceLine
+              y={warnThreshold} stroke={SALINITY_CLASS_COLORS.MEDIUM} strokeDasharray="4 4"
+              label={{ value: `Cảnh báo ${formatNumber(warnThreshold)}‰`, position: 'insideBottomRight', fill: '#a16207', fontSize: 10 }}
+            />
+          )}
           {hasRisk && (
             <Area
               type="monotone"

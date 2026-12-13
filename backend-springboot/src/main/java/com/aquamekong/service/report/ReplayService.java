@@ -51,7 +51,7 @@ public class ReplayService {
     /**
      * Không chạy trong transaction: lời gọi ML service không giữ connection DB.
      *
-     * @param threshold ngưỡng áp cho mọi trạm (vd. ngưỡng của một loại cây, sầu riêng 0,5‰), null = ngưỡng rule của
+     * @param threshold ngưỡng áp cho mọi trạm (vd. ngưỡng của một loại cây, mạ 1‰), null = ngưỡng rule của
      *                  từng trạm. Cảnh báo vượt ngưỡng và cảnh báo sớm đều tính lại theo ngưỡng này.
      */
     public Replay replay(LocalDate from, LocalDate to, Double threshold) {

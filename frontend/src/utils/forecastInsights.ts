@@ -12,7 +12,7 @@ export interface InsightStation {
   forecasts: SalinityForecast[];
 }
 
-/** Ngưỡng đang so; label như "ngưỡng 4‰" hay "ngưỡng sầu riêng 0,5‰" */
+/** Ngưỡng đang so; label như "ngưỡng 4‰" hay "ngưỡng lúa – mạ 1‰" */
 export interface InsightLimit {
   value: number;
   label: string;

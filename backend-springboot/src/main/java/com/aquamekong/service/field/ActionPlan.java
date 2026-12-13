@@ -42,6 +42,8 @@ public final class ActionPlan {
     public static final String POND_EMPTY = "POND_EMPTY";
     public static final String STAGE_CHANGE = "STAGE_CHANGE";
     public static final String TAKE_WATER = "TAKE_WATER";
+    /** Lúa chưa xuống giống mà tuần này nước sông mặn: lùi ngày xuống giống */
+    public static final String SOWING_DELAY = "SOWING_DELAY";
 
     public static final String HIGH = "HIGH";
     public static final String MEDIUM = "MEDIUM";
@@ -98,6 +100,11 @@ public final class ActionPlan {
                 && "ca_nam".equals(crop.getStages().get(0).getCode());
     }
 
+    /** Cây theo vụ nhiều giai đoạn (lúa): lấy nước vào ruộng, bơm từ kênh, chứ không tưới */
+    static boolean isRice(Crop crop) {
+        return crop.getCategory() == Crop.Category.CROP && crop.getStages() != null && crop.getStages().size() > 1;
+    }
+
     /** Việc cần làm từ kế hoạch nước, chưa sắp xếp. Trạm mất tín hiệu: chỉ một việc đo mặn trước khi lấy nước. */
     public static List<PlanAction> waterActions(FieldProfile field, FieldDtos.WaterPlan plan, LocalDate today) {
         List<WaterDay> days = plan.days();
@@ -109,6 +116,7 @@ public final class ActionPlan {
         }
         boolean aquaculture = field.getCrop().getCategory() == Crop.Category.AQUACULTURE;
         boolean pond = field.isHasPond();
+        boolean rice = isRice(field.getCrop());
         // Vườn cây lâu năm trữ nước ngọt trong mương vườn, không phải ao
         String pondName = isOrchard(field.getCrop()) ? "mương vườn" : "ao";
         Storage storage = plan.storage();
@@ -120,6 +128,10 @@ public final class ActionPlan {
             String message;
             if (aquaculture) {
                 message = "Lấy đủ nước vào ao nuôi trước hết ngày " + day(fillBy);
+            } else if (rice) {
+                message = "Lấy nước vào ruộng trước hết ngày " + day(fillBy)
+                        + (pond ? ", trữ đầy ao" + (extra > 0 ? " (cần thêm khoảng " + m3(extra) + ")" : "")
+                                : ", trữ thêm nước ngọt ở kênh nội đồng nếu có");
             } else if (pond) {
                 message = "Trữ đầy " + pondName + " trước hết ngày " + day(fillBy) + (extra > 0 ? ", cần thêm khoảng " + m3(extra) : "");
             } else {
@@ -162,10 +174,23 @@ public final class ActionPlan {
             for (List<WaterDay> run : runs(days, d -> WaterPlan.EXCEED.equals(d.status()), d -> "")) {
                 double peak = run.stream().mapToDouble(d -> d.salinity() == null ? 0 : d.salinity()).max().orElse(0);
                 double threshold = run.stream().mapToDouble(WaterDay::threshold).min().orElse(0);
-                out.add(action(STOP_INTAKE, HIGH, run.get(0).date(), last(run).date(), null,
-                        capitalize(span(run)) + " không lấy nước sông tưới: mặn tới " + number(peak) + "‰, ngưỡng "
-                                + number(threshold) + "‰"));
+                String reason = "mặn tới " + number(peak) + "‰, ngưỡng " + number(threshold) + "‰";
+                out.add(action(STOP_INTAKE, HIGH, run.get(0).date(), last(run).date(), null, rice
+                        ? "Ngưng bơm nước kênh vào ruộng " + span(run) + ": " + reason
+                        : capitalize(span(run)) + " không lấy nước sông tưới: " + reason));
             }
+        }
+
+        // Lúa chưa xuống giống (ngày gieo từ hôm nay trở đi) mà tuần này mặn: lùi ngày xuống giống qua đợt mặn
+        if (rice && field.getPlantedOn() != null && !field.getPlantedOn().isBefore(today)) {
+            days.stream().filter(ActionPlan::unsafe).findFirst().ifPresent(first -> {
+                double peak = days.stream().filter(ActionPlan::unsafe)
+                        .mapToDouble(d -> Math.max(d.salinity() == null ? 0 : d.salinity(),
+                                d.riskSalinity() == null ? 0 : d.riskSalinity())).max().orElse(0);
+                out.add(action(SOWING_DELAY, HIGH, today, today, null, "Chưa nên xuống giống ngày "
+                        + day(field.getPlantedOn()) + ": từ " + day(first.date()) + " nước sông có thể mặn tới "
+                        + number(peak) + "‰, lùi ngày gieo qua đợt mặn này"));
+            });
         }
 
         // Ngày có thể mặn: đo trước khi lấy

@@ -14,13 +14,13 @@ import { useStationsList } from '../hooks/useStations';
 import { forecastQueryKey, useStgnnModelInfo } from '../hooks/useForecast';
 import { useEarlyWarningEvaluation, useForecastAccuracy } from '../hooks/useForecastAccuracy';
 import { useCrops } from '../hooks/useCrops';
-import { useFields } from '../hooks/useFields';
-import { presetForCrops, watchPresets } from '../utils/cropThresholds';
+import { watchPresets } from '../utils/cropThresholds';
 import type { StationAccuracy as StationAccuracyData } from '../api/accuracyApi';
 import type { SalinityForecast, StgnnModelInfo } from '../types';
 import { formatDay, formatFullDate, formatMeasuredAt, formatNumber, formatSalinity, isReporting, SALINITY_THRESHOLD } from '../utils/salinity';
 import { Disclaimer } from '../components/Disclaimer';
 import { buildInsights } from '../utils/forecastInsights';
+import { loadRiceThresholds, RICE_THRESHOLD_MAX, saveRiceThresholds, validRiceThresholds, type RiceThresholds } from '../utils/riceThresholds';
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // Mô hình (ST-GNN, mô hình rủi ro) chỉ dự báo tới ngày +7, nên trang không cho chọn khung dài hơn
@@ -29,8 +29,11 @@ const ALL = '';
 /** Giá trị ô chọn ngưỡng: ngưỡng chung 4‰ */
 const COMMON = '';
 
-/** Ngưỡng đang so: value (‰) và tên để ghép câu ("ngưỡng sầu riêng 0,5‰", "ngưỡng 4‰") */
-interface Limit { value: number; label: string }
+/** Giá trị ô chọn ngưỡng: ngưỡng lúa của vùng nguyên liệu (vàng/đỏ, sửa được), mặc định */
+const RICE = 'lua-vung';
+
+/** Ngưỡng đang so: value (‰, mức đỏ) và tên để ghép câu ("ngưỡng lúa 4‰", "ngưỡng 4‰"); warn = mức vàng nếu có */
+interface Limit { value: number; label: string; warn?: number }
 const COMMON_LIMIT: Limit = { value: SALINITY_THRESHOLD, label: `ngưỡng ${SALINITY_THRESHOLD}‰` };
 
 const dayLabel = (iso: string) => ({ weekday: WEEKDAYS[new Date(`${iso}T00:00:00`).getDay()], label: formatDay(iso) });
@@ -150,7 +153,7 @@ function StationForecastDetail({ item, date, accuracy, compare, newStation, limi
         </p>
       ) : (
         <div className="h-[180px] rounded-md bg-white p-2">
-          <ForecastChart forecasts={forecasts} heightClass="h-full" threshold={limit.value} />
+          <ForecastChart forecasts={forecasts} heightClass="h-full" threshold={limit.value} warnThreshold={limit.warn} />
         </div>
       )}
       {accuracy && <StationAccuracy stationId={station.id} seriesLead={accuracy.seriesLead} defaultOpen={compare} />}
@@ -181,18 +184,32 @@ export function ForecastPage() {
   const [compareId, setCompareId] = useState<number | null>(null);
   const { user } = useAuth();
 
-  // Ngưỡng theo loại cây. null = chưa chọn tay: tài khoản có ruộng cùng một cây (vd. doanh nghiệp sầu riêng) thì lấy
-  // ngưỡng cây đó, không thì ngưỡng chung 4‰. Bỏ mức có cận dưới (nuôi tôm): trang chỉ so ngưỡng trên.
+  // Ngưỡng: mặc định ngưỡng lúa của vùng nguyên liệu (vàng 2‰, đỏ 4‰, sửa được, giữ trên máy); hoặc ngưỡng chung 4‰,
+  // hoặc ngưỡng một giai đoạn cây. Bỏ mức có cận dưới (nuôi tôm): trang chỉ so ngưỡng trên.
   const { data: crops } = useCrops();
-  const { data: fields } = useFields();
   const cropPresets = useMemo(() => (crops ? watchPresets(crops).filter((p) => p.minThreshold == null) : []), [crops]);
-  const [pickedPreset, setPickedPreset] = useState<string | null>(null);
-  const fieldPreset = presetForCrops(cropPresets, (fields ?? []).filter((f) => f.mine).map((f) => f.cropCode));
-  const presetKey = pickedPreset ?? fieldPreset?.key ?? COMMON;
+  const [presetKey, setPresetKey] = useState<string>(RICE);
+  const [rice, setRice] = useState<RiceThresholds>(loadRiceThresholds);
+  const [riceDraft, setRiceDraft] = useState({ warn: String(rice.warn), danger: String(rice.danger) });
+  const updateRice = (draft: { warn: string; danger: string }) => {
+    setRiceDraft(draft);
+    const next = { warn: Number(draft.warn.replace(',', '.')), danger: Number(draft.danger.replace(',', '.')) };
+    if (validRiceThresholds(next)) {
+      setRice(next);
+      saveRiceThresholds(next);
+    }
+  };
+  const riceDraftValid = validRiceThresholds({
+    warn: Number(riceDraft.warn.replace(',', '.')), danger: Number(riceDraft.danger.replace(',', '.')),
+  });
   const cropPreset = cropPresets.find((p) => p.key === presetKey);
-  const limit: Limit = cropPreset
-    ? { value: cropPreset.threshold, label: `ngưỡng ${cropPreset.crop.toLowerCase()} ${formatNumber(cropPreset.threshold)}‰` }
-    : COMMON_LIMIT;
+  const limit: Limit = presetKey === RICE
+    ? { value: rice.danger, warn: rice.warn, label: `ngưỡng lúa ${formatNumber(rice.danger)}‰` }
+    : cropPreset
+      ? { value: cropPreset.threshold, label: `ngưỡng ${cropPreset.crop.toLowerCase()} ${formatNumber(cropPreset.threshold)}‰` }
+      : COMMON_LIMIT;
+  // Bảng và bản đồ: ngưỡng chung dùng thang chung 3 mức của app, ngưỡng khác tô theo ngưỡng đó
+  const ownLimit = presetKey === COMMON ? undefined : limit;
 
   const provinces = useMemo(
     () => [...new Set(stations.map((s) => s.province).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b, 'vi')),
@@ -295,14 +312,30 @@ export function ForecastPage() {
 
             <div>
               <label htmlFor="forecast-threshold" className="field-label">So với ngưỡng của</label>
-              <select id="forecast-threshold" value={presetKey} onChange={(e) => setPickedPreset(e.target.value)} className={selectClass}>
+              <select id="forecast-threshold" value={presetKey} onChange={(e) => setPresetKey(e.target.value)} className={selectClass}>
+                <option value={RICE}>Lúa vùng nguyên liệu (vàng {formatNumber(rice.warn)}‰, đỏ {formatNumber(rice.danger)}‰)</option>
                 <option value={COMMON}>Ngưỡng chung ({SALINITY_THRESHOLD}‰)</option>
                 {cropPresets.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
               </select>
-              {cropPreset?.source && <p className="mt-1 text-[11px] text-gray-400 text-pretty break-words">Nguồn: {cropPreset.source}</p>}
-              {pickedPreset == null && fieldPreset && (
-                <p className="mt-1 text-[11px] text-gray-500">Chọn sẵn theo ruộng của bạn.</p>
+              {presetKey === RICE && (
+                <div className="mt-2 space-y-1">
+                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                    <label htmlFor="rice-warn">Vàng từ</label>
+                    <input id="rice-warn" inputMode="decimal" value={riceDraft.warn} onChange={(e) => updateRice({ ...riceDraft, warn: e.target.value })}
+                      className="field w-14 px-2 py-1 text-xs num" />
+                    <label htmlFor="rice-danger">đỏ từ</label>
+                    <input id="rice-danger" inputMode="decimal" value={riceDraft.danger} onChange={(e) => updateRice({ ...riceDraft, danger: e.target.value })}
+                      className="field w-14 px-2 py-1 text-xs num" />
+                    ‰
+                  </div>
+                  {!riceDraftValid && <p className="text-[11px] text-red-700">Mức vàng phải nhỏ hơn mức đỏ, và đỏ không quá {RICE_THRESHOLD_MAX}‰.</p>}
+                  <p className="text-[11px] text-gray-500 text-pretty">
+                    Ngưỡng tạm cho lúa, cài được theo vùng: chưa có nguồn cho ngưỡng chính xác, nên sửa theo khuyến cáo của địa
+                    phương. Lưu trên máy này.
+                  </p>
+                </div>
               )}
+              {cropPreset?.source && <p className="mt-1 text-[11px] text-gray-400 text-pretty break-words">Nguồn: {cropPreset.source}</p>}
             </div>
 
             <fieldset>
@@ -405,7 +438,8 @@ export function ForecastPage() {
                   onCompare: (id) => { setCompareId(id); setExpandedId(id); },
                 } : undefined}
                 modelRule={modelRule}
-                cropThreshold={cropPreset?.threshold}
+                cropThreshold={ownLimit?.value}
+                cropWarn={ownLimit?.warn}
               />
             )}
 
@@ -443,7 +477,8 @@ export function ForecastPage() {
                   salinity: forecastOn(forecasts, selectedDate)?.predictedSalinity,
                 }))}
                 focusId={expandedId}
-                threshold={cropPreset?.threshold}
+                threshold={ownLimit?.value}
+                warnThreshold={ownLimit?.warn}
                 onStationClick={(id) => { setCompareId(null); setExpandedId(id); setScrollToId(id); }}
               />
             </div>

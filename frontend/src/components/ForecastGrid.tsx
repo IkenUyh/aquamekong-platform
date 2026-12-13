@@ -6,6 +6,7 @@ import {
 } from '../utils/salinity';
 import { provinceLabel } from '../utils/province';
 import { forecastRowId } from '../utils/forecastRow';
+import { classifyWithWarning } from '../utils/riceThresholds';
 
 export interface StationForecast {
   station: Station;
@@ -54,15 +55,18 @@ interface ForecastGridProps {
   };
   /** Ngưỡng của loại cây (‰): ô chỉ tô đỏ khi vượt ngưỡng này; bỏ trống thì thang chung 1 – 4‰ */
   cropThreshold?: number;
+  /** Mức cảnh báo (vàng) dưới cropThreshold: tô ba mức thay vì hai */
+  cropWarn?: number;
 }
 
 /**
  * Lưới trạm × ngày dự báo: một dòng mỗi trạm thay cho 40 biểu đồ gần như phẳng, để so được các trạm trên cùng
  * một thang. Bấm tên trạm mở biểu đồ chi tiết ngay dưới dòng; bấm tiêu đề ngày đổi ngày của bản đồ.
  */
-export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, onToggle, renderDetail, skill, modelRule, cropThreshold }: ForecastGridProps) {
+export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, onToggle, renderDetail, skill, modelRule, cropThreshold, cropWarn }: ForecastGridProps) {
   const limit = cropThreshold ?? SALINITY_THRESHOLD;
-  const classify = (v: number) => (cropThreshold != null ? classifyAgainstThreshold(v, cropThreshold) : classifySalinity(v));
+  const classify = (v: number) => (cropThreshold == null ? classifySalinity(v)
+    : cropWarn != null ? classifyWithWarning(v, cropWarn, cropThreshold) : classifyAgainstThreshold(v, cropThreshold));
   const columns = 2 + Math.max(dates.length, 1) + (skill ? 1 : 0);
   // Bề rộng khung nhìn của bảng: phần chi tiết bám mép trái và rộng đúng chừng đó khi bảng cuộn ngang (điện thoại)
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -193,8 +197,9 @@ export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, 
         </table>
       </div>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-200 px-3 py-2 text-xs text-gray-600">
-        {cropThreshold == null && (
-          <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-yellow-50 border border-yellow-200" />1 – {SALINITY_THRESHOLD}‰</span>
+        {(cropThreshold == null || cropWarn != null) && (
+          <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-yellow-50 border border-yellow-200" />
+            {formatNumber(cropThreshold == null ? 1 : cropWarn!)} – {formatNumber(limit)}‰</span>
         )}
         <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-red-100" />trên {formatNumber(limit)}‰</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded ring-1 ring-inset ring-red-500" />có thể vượt {formatNumber(limit)}‰</span>
