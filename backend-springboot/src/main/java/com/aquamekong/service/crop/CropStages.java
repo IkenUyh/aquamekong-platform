@@ -28,7 +28,7 @@ public final class CropStages {
 
     /** Tổng số ngày các giai đoạn cố định: số ngày của giống phải lớn hơn số này để còn chỗ cho giai đoạn co giãn */
     public static int fixedDays(List<CropStage> stages) {
-        return stages.stream().map(CropStage::getDurationDays).filter(d -> d != null).mapToInt(Integer::intValue).sum();
+        return stages.stream().distinct().map(CropStage::getDurationDays).filter(d -> d != null).mapToInt(Integer::intValue).sum();
     }
 
     /** Cây chia nhiều giai đoạn cần ngày gieo và số ngày của giống để biết đang ở giai đoạn nào */
@@ -38,7 +38,8 @@ public final class CropStages {
 
     /** null khi cây không có giai đoạn nào */
     public static CurrentStage current(List<CropStage> stages, LocalDate plantedOn, Integer varietyDays, LocalDate today) {
-        List<CropStage> ordered = stages.stream().sorted(Comparator.comparingInt(CropStage::getStageOrder)).toList();
+        // distinct: một giai đoạn có thể lặp trong danh sách khi truy vấn join fetch nhiều ruộng cùng cây
+        List<CropStage> ordered = stages.stream().distinct().sorted(Comparator.comparingInt(CropStage::getStageOrder)).toList();
         if (ordered.isEmpty()) return null;
         if (ordered.size() == 1) return new CurrentStage(ordered.get(0), day(plantedOn, today), false, false);
         CropStage firstLasting = ordered.stream().filter(s -> length(s, ordered, varietyDays) > 0).findFirst()

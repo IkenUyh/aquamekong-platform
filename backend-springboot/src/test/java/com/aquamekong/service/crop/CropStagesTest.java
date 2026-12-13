@@ -35,6 +35,16 @@ class CropStagesTest {
     }
 
     @Test
+    void stagesRepeatedByAJoinFetchCountOnce() {
+        // Bản tin nạp nhiều ruộng lúa một lượt: cùng một giai đoạn có thể lặp trong danh sách
+        List<CropStage> repeated = new java.util.ArrayList<>(RICE);
+        repeated.addAll(RICE);
+        assertThat(CropStages.fixedDays(repeated)).isEqualTo(65);
+        assertThat(CropStages.current(repeated, SOWN, 95, SOWN.plusDays(25)).stage().getCode()).isEqualTo("de_nhanh");
+        assertThat(CropStages.current(repeated, SOWN, 95, SOWN.plusDays(30)).stage().getCode()).isEqualTo("lam_dong_tro");
+    }
+
+    @Test
     void dayCountStartsAtOneOnSowingDay() {
         assertThat(CropStages.current(RICE, SOWN, 95, SOWN).day()).isEqualTo(1);
         assertThat(CropStages.current(RICE, SOWN, 95, SOWN.plusDays(40)).day()).isEqualTo(41);
