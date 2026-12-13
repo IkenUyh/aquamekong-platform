@@ -19,10 +19,10 @@ describe('storedSeries', () => {
   it('puts the stored AI forecast at one lead next to every measured day', () => {
     const s = storedSeries(points, 2);
     expect(s.data).toEqual([
-      { date: '2026-12-10', actual: 1, predicted: null },
-      { date: '2026-12-11', actual: 2, predicted: null },
-      { date: '2026-12-12', actual: 4, predicted: 3 },
-      { date: '2026-12-13', actual: 3, predicted: 3.2 },
+      { date: '2026-12-10', actual: 1, predicted: null, rerun: null },
+      { date: '2026-12-11', actual: 2, predicted: null, rerun: null },
+      { date: '2026-12-12', actual: 4, predicted: 3, rerun: null },
+      { date: '2026-12-13', actual: 3, predicted: 3.2, rerun: null },
     ]);
     expect(s.count).toBe(2);
     expect(s.since).toBe('2026-12-12');
@@ -44,6 +44,29 @@ describe('storedSeries', () => {
   it('has no scores without stored forecasts at that lead', () => {
     const s = storedSeries(points, 5);
     expect(s).toMatchObject({ count: 0, compared: 0, aiMae: null, persistenceMae: null, since: null, model: null });
+  });
+});
+
+describe('storedSeries with a rerun', () => {
+  it('fills only the days without a stored forecast and scores them apart', () => {
+    const stored = [pt('2026-12-12', 1, 3.5, 4)];
+    const rerun = [
+      pt('2026-12-10', 1, 0.9, 1, 'gb-risk-v2'),
+      pt('2026-12-11', 1, 1, 2, 'gb-risk-v2'),
+      pt('2026-12-12', 1, 2, 4, 'gb-risk-v2'),            // có dự báo đã lưu: bỏ
+      pt('2026-12-11', 3, 1, 2, 'gb-risk-v2'),            // mốc khác
+    ];
+    const s = storedSeries(stored, 1, rerun);
+    expect(s.data.map((d) => [d.date, d.predicted, d.rerun])).toEqual([
+      ['2026-12-10', null, 0.9], ['2026-12-11', null, 1], ['2026-12-12', 3.5, null],
+    ]);
+    expect(s.count).toBe(1);
+    expect(s.aiMae).toBeCloseTo(0.5);                    // 12/12: lệch 0,5, giữ nguyên (11/12 = 2) lệch 2
+    expect(s.persistenceMae).toBeCloseTo(2);
+    expect(s.rerunCount).toBe(2);
+    expect(s.rerunCompared).toBe(1);                     // 10/12 không có số đo 09/12
+    expect(s.rerunMae).toBeCloseTo(1);                   // 11/12: lệch 1, giữ nguyên (10/12 = 1) lệch 1
+    expect(s.rerunPersistenceMae).toBeCloseTo(1);
   });
 });
 

@@ -1,7 +1,12 @@
 package com.aquamekong.service.forecast;
 
 import com.aquamekong.client.MlServiceClient;
+import com.aquamekong.client.MlServiceClient.EarlyWarningRerun;
+import com.aquamekong.client.MlServiceClient.RerunSeason;
+import com.aquamekong.dto.forecast.RerunDto;
 import com.aquamekong.dto.forecast.VerificationPointDto;
+import com.aquamekong.exception.MlServiceException;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -10,7 +15,10 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Optional;
 
@@ -18,6 +26,7 @@ import java.util.Optional;
  * Dự báo đúng tới đâu. Hai nguồn: backtest của ML service (chạy lại mô hình trên số đo quá khứ, có kết quả ngay)
  * và dự báo đã lưu hằng ngày đặt cạnh số đo thật về sau (tích dần, đo đúng thứ người dùng đã thấy).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ForecastAccuracyService {
@@ -74,5 +83,48 @@ public class ForecastAccuracyService {
                         rs.getDouble("predicted_salinity"),
                         rs.getDouble("actual"),
                         rs.getString("model_version")));
+    }
+
+    /**
+     * Dự báo của trạm chạy lại trên mùa khô (ML service, mô hình học số đo trước mùa) cho các ngày trong `days` ngày
+     * qua, ghép với độ mặn cao nhất đo được của ngày được dự báo; ngày chưa có số đo thì bỏ. ML service lỗi thì
+     * available = false, trang vẫn có dự báo đã lưu.
+     */
+    public RerunDto rerun(Long stationId, int days) {
+        LocalDate today = LocalDate.now(ZONE);
+        LocalDate from = today.minusDays(Math.max(1, Math.min(days, 90)));
+        EarlyWarningRerun rerun;
+        try {
+            rerun = mlServiceClient.earlyWarningRerun(stationId, from, today);
+        } catch (MlServiceException e) {
+            log.warn("Không lấy được dự báo chạy lại của trạm {}: {}", stationId, e.getMessage());
+            return new RerunDto(false, null, null, List.of());
+        }
+        if (!rerun.available() || rerun.points() == null || rerun.points().isEmpty()) {
+            return new RerunDto(rerun.available(), rerun.modelVersion(), null, List.of());
+        }
+        Map<LocalDate, Double> actual = dailyMax(stationId, from.atStartOfDay(ZONE).toOffsetDateTime());
+        List<VerificationPointDto> points = rerun.points().stream()
+                .filter(p -> actual.containsKey(p.forecastDate()))
+                .map(p -> new VerificationPointDto(p.forecastDate(), p.issuedOn(), p.leadDays(), p.predicted(),
+                        actual.get(p.forecastDate()), rerun.modelVersion()))
+                .sorted(Comparator.comparing(VerificationPointDto::forecastDate).thenComparing(VerificationPointDto::leadDays))
+                .toList();
+        LocalDate trainedUntil = rerun.seasons() == null ? null : rerun.seasons().stream()
+                .map(RerunSeason::trainedUntil).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
+        return new RerunDto(true, rerun.modelVersion(), points.isEmpty() ? null : trainedUntil, points);
+    }
+
+    private Map<LocalDate, Double> dailyMax(Long stationId, OffsetDateTime since) {
+        String sql = """
+            SELECT (recorded_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, MAX(value) AS value
+            FROM measurements
+            WHERE station_id = :stationId AND metric_type = 'salinity' AND recorded_at >= :since
+            GROUP BY 1
+            """;
+        Map<LocalDate, Double> result = new HashMap<>();
+        jdbc.query(sql, new MapSqlParameterSource().addValue("stationId", stationId).addValue("since", since),
+                rs -> { result.put(rs.getObject("day", LocalDate.class), rs.getDouble("value")); });
+        return result;
     }
 }

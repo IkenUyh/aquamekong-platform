@@ -47,3 +47,15 @@ def early_warning_episodes(
     if from_ > to:
         raise HTTPException(status_code=400, detail="Ngày bắt đầu phải trước ngày kết thúc")
     return early_warning.replay_episodes(from_, to, _parse_thresholds(thresholds))
+
+
+@router.get("/evaluation/early-warning/rerun")
+def early_warning_rerun(
+    station_id: int = Query(..., ge=1),
+    from_: date = Query(..., alias="from"),
+    to: date = Query(...),
+):
+    """Dự báo của một trạm chạy lại trên mùa khô (mô hình chỉ học số đo trước mùa), cho các ngày chưa có dự báo đã lưu"""
+    if from_ > to:
+        raise HTTPException(status_code=400, detail="Ngày bắt đầu phải trước ngày kết thúc")
+    return early_warning.rerun(station_id, from_, to)

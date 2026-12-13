@@ -102,6 +102,27 @@ public class MlServiceClient {
         }
     }
 
+    /**
+     * Dự báo của một trạm chạy lại trên mùa khô (mô hình của mùa chỉ học số đo trước mùa đó), cho các ngày dự báo
+     * trong [from, to]. Lỗi thì ném MlServiceException.
+     */
+    public EarlyWarningRerun earlyWarningRerun(Long stationId, LocalDate from, LocalDate to) {
+        try {
+            EarlyWarningRerun body = restClient.get()
+                    .uri(uri -> uri.path("/api/v1/evaluation/early-warning/rerun")
+                            .queryParam("station_id", stationId).queryParam("from", from).queryParam("to", to).build())
+                    .retrieve()
+                    .body(EarlyWarningRerun.class);
+            if (body == null) {
+                throw new MlServiceException("ML service trả về dữ liệu rỗng cho dự báo chạy lại");
+            }
+            return body;
+        } catch (RestClientException e) {
+            log.error("Gọi ML service lấy dự báo chạy lại của trạm {} thất bại: {}", stationId, e.getMessage());
+            throw new MlServiceException("Không gọi được ML service: " + e.getMessage(), e);
+        }
+    }
+
     public PredictionResponse predict(Long stationId, int daysAhead) {
         try {
             PredictionResponse response = restClient.post()
@@ -160,6 +181,20 @@ public class MlServiceClient {
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record EarlyWarningEpisodes(boolean available, List<Season> seasons, Map<Long, List<Episode>> stations) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record EarlyWarningRerun(boolean available, String modelVersion, List<RerunSeason> seasons,
+                                    List<RerunPoint> points) {
+    }
+
+    /** trainedUntil: ngày cuối của số đo mô hình mùa đó được học */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record RerunSeason(String label, LocalDate from, LocalDate to, LocalDate trainedUntil) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record RerunPoint(LocalDate issuedOn, LocalDate forecastDate, int leadDays, double predicted) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

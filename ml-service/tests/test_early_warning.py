@@ -265,6 +265,57 @@ def test_replay_without_a_trained_model_is_marked_unavailable(tmp_path):
     assert result == {"available": False, "seasons": [], "stations": {}}
 
 
+
+def test_rerun_gives_what_the_app_would_have_shown_from_the_season_fold(mature_trained, tmp_path, monkeypatch):
+    panel, model, meta, backtest = mature_trained
+    s = svc.EarlyWarningService(model_dir=str(tmp_path))
+    s._save(model, meta, backtest)
+
+    result = s.rerun(87, date(2023, 1, 10), date(2023, 1, 20))
+    assert result["available"]
+    assert result["seasons"] == [{"label": "Mùa khô 2022–2023", "from": "2022-12-01", "to": "2023-03-31",
+                                  "trainedUntil": "2022-11-30"}]
+    points = result["points"]
+    assert points and all("2023-01-10" <= p["forecastDate"] <= "2023-01-20" for p in points)
+    assert {p["leadDays"] for p in points} == set(range(1, ep.WARNING_HORIZON + 1))
+    season = next(x for x in backtest["seasons"] if x["from"] == "2022-12-01")
+    grid = season["stations"]["87"]
+    by_issue = {}
+    for p in points:
+        assert date.fromisoformat(p["forecastDate"]) - date.fromisoformat(p["issuedOn"]) == timedelta(days=p["leadDays"])
+        by_issue.setdefault(p["issuedOn"], {})[p["leadDays"]] = p["predicted"]
+    issued = "2023-01-12"
+    i = (date.fromisoformat(issued) - date(2022, 12, 1)).days
+    latest = grid["latest"][i]
+    # Trạm đủ 2 năm: mốc 1–3 giữ số mới nhất, mốc 4–7 là trung vị của mô hình mùa đó
+    assert [by_issue[issued][h] for h in (1, 2, 3)] == [latest] * 3
+    assert [by_issue[issued][h] for h in range(4, 8)] == grid["value"][i][3:]
+
+    assert s.rerun(87, date(2020, 12, 1), date(2021, 3, 31))["points"] == []          # trước mùa khô đầu tiên chạy lại
+    assert s.rerun(999, date(2023, 1, 10), date(2023, 1, 20)) == {**result, "seasons": [], "points": []}
+
+
+def test_refresh_retrains_once_when_the_saved_backtest_has_no_rerun_values(mature_trained, tmp_path, monkeypatch):
+    panel, model, meta, backtest = mature_trained
+    old = {"seasons": [{**season, "stations": {sid: {k: v for k, v in data.items() if k != "value"}
+                                               for sid, data in season["stations"].items()}}
+                       for season in backtest["seasons"]]}
+    s = svc.EarlyWarningService(model_dir=str(tmp_path))
+    s._save(model, meta, old)
+    monkeypatch.setattr(svc, "load_panel", lambda: panel)
+    monkeypatch.setattr(svc.data_loader, "latest_measurement_id", lambda: meta["dataVersion"])
+    monkeypatch.setattr(svc, "train_all", lambda p, v: (model, meta, backtest))
+
+    assert s.rerun(87, date(2023, 1, 10), date(2023, 1, 20))["points"] == []
+    assert s.refresh()                                            # cùng dữ liệu nhưng thiếu số chạy lại: học lại
+    assert s.rerun(87, date(2023, 1, 10), date(2023, 1, 20))["points"]
+    assert not s.refresh()                                        # đã đủ: không học lại nữa
+
+
+def test_rerun_without_a_trained_model_is_marked_unavailable(tmp_path):
+    result = svc.EarlyWarningService(model_dir=str(tmp_path)).rerun(87, D0, D0)
+    assert result["available"] is False and result["points"] == []
+
 # --- Predictor ---------------------------------------------------------------------------------------------------
 
 def test_predictor_prefers_the_risk_model_over_holding_the_latest_reading(monkeypatch):

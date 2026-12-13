@@ -7,7 +7,7 @@ import {
 import type { Crop } from '../api/cropApi';
 import { useCrops } from '../hooks/useCrops';
 import { cropsAtThreshold } from '../utils/cropThresholds';
-import { useForecastVerification } from '../hooks/useForecastAccuracy';
+import { useForecastRerun, useForecastVerification } from '../hooks/useForecastAccuracy';
 import { formatDay, formatNumber, formatSalinity, SALINITY_THRESHOLD } from '../utils/salinity';
 import { holdsLatestReading, modelName, storedSeries } from '../utils/storedForecast';
 
@@ -188,7 +188,9 @@ export function StationAccuracy({ stationId, seriesLead, defaultOpen = false }: 
   const [open, setOpen] = useState(defaultOpen);
   const [lead, setLead] = useState(seriesLead);
   const { data: verification = [], isLoading } = useForecastVerification(stationId, true, STORED_DAYS);
-  const series = useMemo(() => storedSeries(verification, lead), [verification, lead]);
+  // Chạy lại chỉ khi mở biểu đồ: dòng tóm tắt của trạm chỉ dùng dự báo đã lưu
+  const { data: rerun } = useForecastRerun(stationId, open, STORED_DAYS);
+  const series = useMemo(() => storedSeries(verification, lead, rerun?.points ?? []), [verification, lead, rerun]);
   if (isLoading) return null;
 
   // Mọi dự báo đã lưu đã có số thật, mới nhất trước (không chỉ mốc đang xem: những ngày đầu chỉ có dự báo trước 1-2 ngày)
@@ -196,7 +198,9 @@ export function StationAccuracy({ stationId, seriesLead, defaultOpen = false }: 
   const storedMae = stored.length > 0 ? stored.reduce((s, v) => s + Math.abs(v.predicted - v.actual), 0) / stored.length : null;
   const data = series.data.map((p) => ({ ...p, label: shortDate(p.date) }));
   const model = modelName(series.model);
-  const note = holdsLatestReading(series.model, lead);
+  const note = holdsLatestReading(series.model ?? (series.rerunCount > 0 ? rerun?.modelVersion ?? null : null), lead);
+  const rerunModel = modelName(rerun?.modelVersion ?? null);
+  const trainedUntil = rerun?.trainedUntil ? shortDate(rerun.trainedUntil) : null;
 
   return (
     <div className="mt-3 border-t border-gray-100 pt-2">
@@ -223,7 +227,14 @@ export function StationAccuracy({ stationId, seriesLead, defaultOpen = false }: 
               </button>
             ))}
           </div>
-          {series.count > 0 && (
+          {series.rerunCompared > 0 && series.rerunMae != null && series.rerunPersistenceMae != null && (
+            <p className="mt-2 text-xs text-gray-500 num">
+              Chạy lại {series.rerunCount} ngày chưa có dự báo lưu bằng {rerunModel}
+              {trainedUntil && ` chỉ học số đo tới ${trainedUntil}`}: lệch trung bình ±{formatSalinity(series.rerunMae)}‰
+              {' '}(giữ nguyên số đo cũ: ±{formatSalinity(series.rerunPersistenceMae)}‰)
+            </p>
+          )}
+          {(series.count > 0 || series.rerunCount > 0) && (
             <div className="mt-2 h-[160px] -mx-2">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
@@ -236,13 +247,18 @@ export function StationAccuracy({ stationId, seriesLead, defaultOpen = false }: 
                   <Line type="monotone" dataKey="actual" name="Số đo thật" stroke="#0F3D5E" strokeWidth={2} dot={false} />
                   <Line type="monotone" dataKey="predicted" name={`Dự báo AI trước ${lead} ngày`} stroke="#94a3b8"
                     strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} />
+                  {series.rerunCount > 0 && (
+                    <Line type="monotone" dataKey="rerun" name={`Chạy lại trước ${lead} ngày`} stroke="#64748b"
+                      strokeWidth={1.5} strokeDasharray="1 3" dot={{ r: 1.5 }} connectNulls={false} />
+                  )}
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
           <p className="mt-1 text-[11px] text-gray-400">
-            Đường nét đứt là dự báo {model} app đã đưa ra mỗi sáng, {lead} ngày trước ngày đó, không chạy lại sau.
-            {series.compared > 0 && ` Giữ nguyên số đo cũ là lấy số đo ${lead} ngày trước làm dự báo, tính trên cùng ${series.compared} ngày.`}
+            {series.count > 0 && `Đường nét đứt là dự báo ${model} app đã đưa ra mỗi sáng, ${lead} ngày trước ngày đó, không chạy lại sau.`}
+            {series.rerunCount > 0 && ` Đường chấm là dự báo chạy lại sau này cho những ngày app chưa lưu dự báo (trạm mới thêm, máy chủ không chạy), bằng mô hình${trainedUntil ? ` chỉ học số đo tới ${trainedUntil}` : ''}, nên không thấy số đo của những ngày đó; chấm riêng, không gộp vào dự báo đã lưu.`}
+            {series.compared > 0 && ` Giữ nguyên số đo cũ là lấy số đo ${lead} ngày trước làm dự báo, tính trên cùng ngày với dự báo.`}
             {note && ` ${note}`}
           </p>
           <div className="mt-3">
