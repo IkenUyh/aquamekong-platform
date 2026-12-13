@@ -7,9 +7,15 @@ import { formatDay, formatNumber } from './salinity';
  * Chỉ dùng số trong bản tin (ngày vượt ngưỡng, ngày trữ nước cuối cùng của backend), không tự suy thêm.
  */
 
-/** "Phà Cổ Chiên - MCN - BT" -> "Phà Cổ Chiên": tin nhắn đọc trên điện thoại, mã huyện/tỉnh không cần */
+/**
+ * "Phà Cổ Chiên - MCN - BT" -> "Phà Cổ Chiên": tin nhắn đọc trên điện thoại, mã huyện/tỉnh ở cuối tên không cần.
+ * Chỉ bỏ các đoạn viết hoa ở cuối: "GSMT - Vĩnh Thuận" giữ nguyên (bỏ đoạn đầu thì chỉ còn "GSMT"), "Âu Thuyền - HL -
+ * Xẻo Rô" cũng vậy (HL/TL là hạ lưu/thượng lưu của cùng một âu).
+ */
 export function shortStationName(name: string): string {
-  return name.split(' - ')[0].trim() || name;
+  const parts = name.split(' - ').map((p) => p.trim());
+  while (parts.length > 1 && parts[parts.length - 1] === parts[parts.length - 1].toUpperCase()) parts.pop();
+  return parts.join(' - ') || name;
 }
 
 /** Các ruộng cùng trạm, cùng cây, cùng ngưỡng cho cùng một câu: gộp lại để tin không lặp 5 lần */

@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ForecastChart } from '../components/ForecastChart';
 import { ForecastGrid, type StationForecast } from '../components/ForecastGrid';
+import { forecastRowId } from '../utils/forecastRow';
 import { StationsMiniMap } from '../components/shared/StationsMiniMap';
 import { EarlyWarningCard, ForecastAccuracyCard, ModelForecastCard, StationAccuracy } from '../components/ForecastAccuracy';
 import { forecastApi } from '../api/client';
@@ -19,6 +20,7 @@ import type { StationAccuracy as StationAccuracyData } from '../api/accuracyApi'
 import type { SalinityForecast, StgnnModelInfo } from '../types';
 import { formatDay, formatFullDate, formatMeasuredAt, formatNumber, formatSalinity, isReporting, SALINITY_THRESHOLD } from '../utils/salinity';
 import { Disclaimer } from '../components/Disclaimer';
+import { buildInsights } from '../utils/forecastInsights';
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // Mô hình (ST-GNN, mô hình rủi ro) chỉ dự báo tới ngày +7, nên trang không cho chọn khung dài hơn
@@ -104,59 +106,6 @@ function StgnnScoreCard({ info }: { info: StgnnModelInfo }) {
   );
 }
 
-/** Nhận xét sinh từ dự báo: trạm sẽ vượt ngưỡng (ngày đầu tiên) và trạm có xu hướng tăng. */
-function buildInsights(items: StationForecast[], limit: Limit = COMMON_LIMIT): string[] {
-  const ready = items.filter((i) => i.forecasts.length > 0);
-  if (ready.length === 0) return [];
-
-  const insights: string[] = [];
-  const exceeding = ready
-    .map((i) => ({ i, first: i.forecasts.find((f) => f.predictedSalinity > limit.value) }))
-    .filter((x) => x.first);
-  if (exceeding.length > 0) {
-    insights.push(
-      `Dự báo vượt ${limit.label}: ` +
-        exceeding.map(({ i, first }) => `${i.station.name} (từ ${dayLabel(first!.forecastDate).label}, ${formatSalinity(first!.predictedSalinity)}‰)`).join('; ') + '.'
-    );
-  } else {
-    insights.push(`Không trạm nào được dự báo vượt ${limit.label} trong kỳ dự báo.`);
-  }
-
-  // Mô hình rủi ro: dự báo giữ nguyên số mới nhất, nhưng mức có thể lên tới vượt ngưỡng thì báo trước
-  const exceedingIds = new Set(exceeding.map(({ i }) => i.station.id));
-  const atRisk = ready
-    .filter((i) => !exceedingIds.has(i.station.id))
-    .map((i) => {
-      const risky = i.forecasts.filter((f) => (f.riskSalinity ?? 0) > limit.value);
-      return { i, first: risky[0], peak: Math.max(...risky.map((f) => f.riskSalinity ?? 0)) };
-    })
-    .filter((x) => x.first)
-    .sort((a, b) => a.first!.forecastDate.localeCompare(b.first!.forecastDate));
-  if (atRisk.length > 0) {
-    insights.push(
-      `Có thể vượt ${limit.label}, nên trữ nước ngọt trước: ` +
-        atRisk.map(({ i, first, peak }) => `${i.station.name} (từ ${dayLabel(first!.forecastDate).label}, có thể tới ${formatSalinity(peak)}‰)`).join('; ') + '.'
-    );
-  }
-
-  const rising = ready.filter((i) => {
-    const f = i.forecasts;
-    return f[f.length - 1].predictedSalinity - f[0].predictedSalinity >= 0.3;
-  });
-  if (rising.length > 0) insights.push(`Xu hướng tăng: ${rising.map((i) => i.station.name).join(', ')}.`);
-
-  const peak = ready
-    .flatMap((i) => i.forecasts.map((f) => ({ name: i.station.name, f })))
-    .reduce((a, b) => (b.f.predictedSalinity > a.f.predictedSalinity ? b : a));
-  insights.push(`Cao nhất: ${peak.name} ${formatSalinity(peak.f.predictedSalinity)}‰ vào ${dayLabel(peak.f.forecastDate).label}.`);
-
-  const simulated = ready.filter((i) => i.forecasts[0].modelVersion?.startsWith('simulated'));
-  if (simulated.length > 0) {
-    insights.push(`Lưu ý: ${simulated.map((i) => i.station.name).join(', ')} chưa đủ dữ liệu, đang dùng dự báo mô phỏng.`);
-  }
-  return insights;
-}
-
 /** Chi tiết một trạm, mở ngay dưới dòng của trạm trong lưới */
 function StationForecastDetail({ item, date, accuracy, compare, newStation, limit }: {
   item: StationForecast;
@@ -221,6 +170,13 @@ export function ForecastPage() {
   const [rerunning, setRerunning] = useState(false);
   // Trạm đang mở biểu đồ chi tiết trong lưới (cũng là trạm bản đồ bay tới)
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  // Trạm vừa bấm trên bản đồ: mở dòng của nó rồi cuộn tới (sau khi dòng chi tiết đã vẽ)
+  const [scrollToId, setScrollToId] = useState<number | null>(null);
+  useEffect(() => {
+    if (scrollToId == null) return;
+    document.getElementById(forecastRowId(scrollToId))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setScrollToId(null);
+  }, [scrollToId]);
   // Trạm mở bằng cột sai số: hiện sẵn phần so với thực tế
   const [compareId, setCompareId] = useState<number | null>(null);
   const { user } = useAuth();
@@ -279,7 +235,7 @@ export function ForecastPage() {
   const { data: modelInfo } = useStgnnModelInfo();
   // Ngày dữ liệu cuối của ST-GNN, khi đã cũ hơn hôm nay
   const dataUntil = items.flatMap((i) => i.forecasts).find((f) => f.dataUntil)?.dataUntil ?? null;
-  const insights = buildInsights(items, limit);
+  const insights = buildInsights(items.map((i) => ({ name: i.station.name, forecasts: i.forecasts })), limit);
   const pending = items.filter((i) => i.isLoading).length;
   // Xếp theo số đo hiện tại: biết ngay từ đầu nên các dòng không nhảy chỗ khi từng dự báo về; trạm mặn nhất lên đầu
   const sortedItems = [...items].sort((a, b) => (b.station.latestSalinity ?? -1) - (a.station.latestSalinity ?? -1));
@@ -296,8 +252,6 @@ export function ForecastPage() {
     isNewStation: (id: number) => !matureIds.has(id),
     stgnn: modelInfo && usesStgnn ? { stations: modelInfo.stations.length, averageFromDay: modelInfo.stgnn_only_to } : undefined,
   } : undefined;
-  // Độ tin cậy toàn vùng ở mốc của chuỗi so sánh (cùng mốc với cột sai số từng trạm)
-  const overallSkill = accuracy?.byLead.find((l) => l.lead === accuracy.seriesLead);
 
   const togglePicked = (id: number) =>
     setPicked((prev) => {
@@ -424,13 +378,9 @@ export function ForecastPage() {
                 <ul className="text-sm text-gray-700 space-y-1 list-disc pl-5 marker:text-gray-400 text-pretty">
                   {insights.map((text) => <li key={text}>{text}</li>)}
                 </ul>
-                {accuracy && overallSkill && (
-                  <p className="mt-3 border-t border-gray-100 pt-2 text-xs text-gray-600 num text-pretty">
-                    So với thực tế: dự báo trước {accuracy.seriesLead} ngày thường sai ±{formatSalinity(overallSkill.mae)}‰,
-                    đoán đúng mức mặn {Math.round(overallSkill.levelAccuracy * 100)}% (chạy lại từ {formatDay(accuracy.from)} đến {formatDay(accuracy.to)}).
-                    Từng trạm ở cột cuối của bảng.
-                  </p>
-                )}
+                <p className="mt-3 border-t border-gray-100 pt-2 text-xs text-gray-500 text-pretty">
+                  Bấm tên trạm trong bảng để xem chi tiết. Dự báo đúng tới đâu: xem mục Độ tin cậy ở cuối trang.
+                </p>
               </section>
             )}
 
@@ -494,6 +444,7 @@ export function ForecastPage() {
                 }))}
                 focusId={expandedId}
                 threshold={cropPreset?.threshold}
+                onStationClick={(id) => { setCompareId(null); setExpandedId(id); setScrollToId(id); }}
               />
             </div>
           </div>
