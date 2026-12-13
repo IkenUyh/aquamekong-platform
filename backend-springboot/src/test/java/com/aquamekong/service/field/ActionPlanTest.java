@@ -179,7 +179,7 @@ class ActionPlanTest {
                 "Lấy nước vào ao nuôi được: 14/11–16/11, 19/11–21/11");
         FieldPlan built = ActionPlan.plan(f, plan(days, null), actions);
         assertThat(built.verdict()).isEqualTo(ActionPlan.YELLOW);
-        assertThat(built.headline()).isEqualTo("Có, tới hết ngày 16/11; từ 17/11 nước sông quá ngọt cho ao nuôi.");
+        assertThat(built.headline()).isEqualTo("Được tới hết ngày 16/11; từ 17/11 nước sông quá ngọt cho ao nuôi.");
     }
 
     @Test
@@ -295,11 +295,11 @@ class ActionPlanTest {
         for (int i = 0; i < 8; i++) allSafe.add(safe(i));
         FieldPlan green = ActionPlan.plan(f, plan(allSafe, null), List.of());
         assertThat(green.verdict()).isEqualTo(ActionPlan.GREEN);
-        assertThat(green.headline()).isEqualTo("Có, cả tuần nước sông trong ngưỡng.");
+        assertThat(green.headline()).isEqualTo("Được cả tuần (14/11–21/11): nước sông mặn nhiều nhất khoảng 1‰, dưới ngưỡng 4‰.");
 
         FieldPlan yellow = ActionPlan.plan(f, plan(saltyWeek(), null), List.of());
         assertThat(yellow.verdict()).isEqualTo(ActionPlan.YELLOW);
-        assertThat(yellow.headline()).isEqualTo("Có, tới hết ngày 15/11; từ 16/11 nước sông mặn.");
+        assertThat(yellow.headline()).isEqualTo("Được tới hết ngày 15/11; từ 16/11 nước sông mặn.");
 
         List<WaterDay> redNow = List.of(exceed(0, 6), exceed(1, 6), safe(2), safe(3), safe(4), safe(5), safe(6), safe(7));
         FieldPlan red = ActionPlan.plan(f, plan(redNow, null), List.of());

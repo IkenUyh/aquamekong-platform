@@ -74,7 +74,7 @@ class FieldPlanServiceTest {
         FieldPlan plan = service(fertilizer).plan(field, id -> null, Map.of(), NOW).orElseThrow();
 
         assertThat(plan.verdict()).isEqualTo(ActionPlan.YELLOW);
-        assertThat(plan.headline()).isEqualTo("Có, tới hết ngày 15/11; từ 16/11 nước sông mặn.");
+        assertThat(plan.headline()).isEqualTo("Được tới hết ngày 15/11; từ 16/11 nước sông mặn.");
         assertThat(plan.actions()).extracting(PlanAction::kind)
                 .containsExactly(ActionPlan.STORE, "FERTILIZE", ActionPlan.MIX, ActionPlan.TAKE_WATER);
         assertThat(plan.waterPlan()).isNotNull();

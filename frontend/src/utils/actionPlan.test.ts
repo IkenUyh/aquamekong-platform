@@ -13,7 +13,7 @@ const action = (kind: string, from: string, until = from, priority: PlanAction['
 
 const plan = (actions: PlanAction[]): FieldPlan => ({
   verdict: 'YELLOW',
-  headline: 'Có, tới hết ngày 15/11; từ 16/11 nước sông mặn.',
+  headline: 'Được tới hết ngày 15/11; từ 16/11 nước sông mặn.',
   actions,
   waterPlan: {
     days: DATES.map((date, i) => ({

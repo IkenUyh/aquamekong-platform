@@ -302,15 +302,40 @@ public final class ActionPlan {
                     return "Cẩn thận: hôm nay " + water + " có thể vượt ngưỡng, đo mặn tại cống trước khi lấy.";
                 }
                 LocalDate fillBy = WaterPlan.fillBy(days);
-                return "Có, tới hết ngày " + day(fillBy) + "; từ " + day(first.date()) + " " + subject + what + ".";
+                return "Được tới hết ngày " + day(fillBy) + "; từ " + day(first.date()) + " " + subject + what + ".";
             }
             default: {
-                long unknown = days.stream().filter(ActionPlan::unknown).count();
-                String tail = unknown > 0 ? " (" + unknown + " ngày chưa có dự báo)" : "";
-                return aquaculture ? "Có, cả tuần độ mặn ở trạm trong khoảng nuôi" + tail + "."
-                        : "Có, cả tuần nước sông trong ngưỡng" + tail + ".";
+                // Nói con số cụ thể (mặn cao nhất tuần, ngưỡng) thay cho câu chung chung "trong ngưỡng"
+                List<WaterDay> known = days.stream().filter(d -> !unknown(d)).toList();
+                long unknown = days.size() - known.size();
+                String span = " (" + day(days.get(0).date()) + "–" + day(days.get(days.size() - 1).date()) + ")";
+                String tail = unknown > 0 ? ", " + unknown + " ngày chưa có dự báo." : ".";
+                if (aquaculture) {
+                    return "Được cả tuần" + span + ": độ mặn ở trạm trong khoảng nuôi" + rangeText(known) + tail;
+                }
+                double peak = known.stream()
+                        .mapToDouble(d -> Math.max(d.salinity() == null ? 0 : d.salinity(),
+                                d.riskSalinity() == null ? 0 : d.riskSalinity()))
+                        .max().orElse(0);
+                return "Được cả tuần" + span + ": nước sông mặn nhiều nhất khoảng " + number(peak) + "‰, dưới "
+                        + limitText(known) + tail;
             }
         }
+    }
+
+    /** "ngưỡng 4‰" khi cả tuần một ngưỡng, "ngưỡng của từng giai đoạn" khi giai đoạn đổi trong tuần */
+    private static String limitText(List<WaterDay> days) {
+        List<Double> limits = days.stream().map(WaterDay::threshold).filter(t -> t != null).distinct().toList();
+        return limits.size() == 1 ? "ngưỡng " + number(limits.get(0)) + "‰" : "ngưỡng của từng giai đoạn";
+    }
+
+    /** " 5–15‰" khi cả tuần một khoảng nuôi, không thì để trống */
+    private static String rangeText(List<WaterDay> days) {
+        List<String> ranges = days.stream()
+                .filter(d -> d.threshold() != null && d.minThreshold() != null)
+                .map(d -> number(d.minThreshold()) + "–" + number(d.threshold()) + "‰")
+                .distinct().toList();
+        return ranges.size() == 1 ? " " + ranges.get(0) : "";
     }
 
     // ---- Dấu vân tay của kế hoạch, để chỉ báo đẩy khi kế hoạch thật sự đổi ----

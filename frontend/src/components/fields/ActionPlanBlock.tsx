@@ -5,7 +5,7 @@ import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { StatusBadge } from '../shared/StatusBadge';
 
 /**
- * Việc cần làm tuần này của một ruộng: câu trả lời "Tuần này lấy nước được không?" (verdict) và các việc có ngày
+ * Tuần này lấy nước được không: câu hỏi làm tiêu đề, câu trả lời của backend (verdict, headline) và các việc có ngày
  * (trữ trước ngày mặn, pha nước ao, ngừng lấy nước sông...), gom theo ngày bắt đầu. Đặt trên WaterPlanBlock, khối đó
  * có ô từng ngày và lời nhắc tham khảo. Không hiện gì khi backend không lập được kế hoạch.
  */
@@ -21,7 +21,7 @@ export function ActionPlanBlock({ field, className = '' }: { field: FieldProfile
   return (
     <div className={`space-y-2 text-sm ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <h4 className="font-semibold text-gray-800">Việc cần làm tuần này</h4>
+        <h4 className="font-semibold text-gray-800">Tuần này lấy nước được không?</h4>
         <StatusBadge level={verdict.level} text={verdict.label} />
       </div>
       <p className="font-medium text-gray-900 num">{plan.headline}</p>
@@ -45,7 +45,8 @@ export function ActionPlanBlock({ field, className = '' }: { field: FieldProfile
           ))}
         </ol>
       )}
-      {takeWater && <p className="text-gray-600 num">{takeWater.message}.</p>}
+      {/* Không có việc nào khác thì câu trả lời ở trên đã nói lấy nước được */}
+      {takeWater && groups.length > 0 && <p className="text-gray-600 num">{takeWater.message}.</p>}
       {hasFertilizer && <p className="text-xs text-gray-400">{FERTILIZER_DISCLAIMER}</p>}
     </div>
   );
