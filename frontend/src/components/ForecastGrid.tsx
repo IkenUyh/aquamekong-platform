@@ -98,8 +98,8 @@ export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, 
               })}
               {skill && (
                 <th scope="col" className="border-b border-gray-200 px-2 py-2 text-right font-medium leading-tight"
-                  title={`Dự báo trước ${skill.lead} ngày, chạy lại trên các ngày đã qua, lệch trung bình bao nhiêu so với số đo thật`}>
-                  <span className="block whitespace-nowrap">Sai số</span>
+                  title={`Mốc so sánh, không phải mô hình AI: lấy số đo hôm nay làm dự báo ${skill.lead} ngày tới thì lệch trung bình bao nhiêu (chạy lại trên các ngày đã qua). Bấm số để xem dự báo AI đã lưu đặt cạnh số đo thật.`}>
+                  <span className="block whitespace-nowrap">Lệch nếu giữ số</span>
                   <span className="block font-normal whitespace-nowrap">trước {skill.lead} ngày</span>
                 </th>
               )}
@@ -169,7 +169,7 @@ export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, 
                         <td className="border-b border-gray-100 px-2 py-2 text-right whitespace-nowrap">
                           {s ? (
                             <button type="button" onClick={() => { skill.onCompare(station.id); scrollRef.current?.scrollTo({ left: 0 }); }}
-                              title={`Thường sai ±${formatSalinity(s.mae)}‰, đúng mức mặn ${Math.round(s.levelAccuracy * 100)}%. Bấm để xem dự báo đặt cạnh số đo thật.`}
+                              title={`Giữ nguyên số đo ${skill.lead} ngày thì lệch ±${formatSalinity(s.mae)}‰, đúng mức mặn ${Math.round(s.levelAccuracy * 100)}%. Bấm để xem dự báo AI đã lưu đặt cạnh số đo thật.`}
                               className="rounded-md px-1.5 py-1 font-medium text-primary hover:bg-primary-50 hover:underline num">
                               ±{formatSalinity(s.mae)}
                             </button>
@@ -208,7 +208,7 @@ export function ForecastGrid({ items, dates, dayIndex, onSelectDay, expandedId, 
             {modelRule.stgnn.stations} trạm có ST-GNN: ngày 1–{modelRule.stgnn.averageFromDay - 1} là số ST-GNN, ngày {modelRule.stgnn.averageFromDay}–7 trung bình ST-GNN và mô hình rủi ro.
           </span>
         )}
-        <span className="text-gray-500">Bấm tên trạm để xem biểu đồ{skill ? ', bấm sai số để so dự báo với số đo thật' : ''}.</span>
+        <span className="text-gray-500">Bấm tên trạm để xem biểu đồ{skill ? ', bấm số ở cột cuối để so dự báo AI đã lưu với số đo thật' : ''}.</span>
       </p>
     </div>
   );

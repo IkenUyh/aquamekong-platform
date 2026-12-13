@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   skillPercent, type EarlyWarningEvaluation, type ForecastAccuracy, type LeadAccuracy, type SeasonForecastScore,
@@ -9,8 +9,11 @@ import { useCrops } from '../hooks/useCrops';
 import { cropsAtThreshold } from '../utils/cropThresholds';
 import { useForecastVerification } from '../hooks/useForecastAccuracy';
 import { formatDay, formatNumber, formatSalinity, SALINITY_THRESHOLD } from '../utils/salinity';
+import { holdsLatestReading, modelName, storedSeries } from '../utils/storedForecast';
 
 const SHOWN_LEADS = [1, 3, 7];
+/** Biểu đồ trạm đọc dự báo đã lưu trong chừng này ngày (tối đa của API) */
+const STORED_DAYS = 90;
 const shortDate = formatDay;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -170,28 +173,39 @@ export function EarlyWarningCard({ evaluation }: { evaluation: EarlyWarningEvalu
   );
 }
 
-/** Dòng độ tin cậy của trạm, kèm nút mở biểu đồ dự báo đặt cạnh số đo thật (defaultOpen: mở sẵn, khi bấm từ cột sai số) */
-export function StationAccuracy({ stationId, accuracy, seriesLead, defaultOpen = false }: {
+/** Lead có thể chọn trên biểu đồ trạm */
+const STORED_LEADS = [1, 3, 5, 7];
+
+/**
+ * Dòng độ tin cậy của trạm, từ dự báo AI app đã lưu mỗi sáng (không phải backtest của mô hình giữ nguyên), kèm nút mở
+ * biểu đồ dự báo đặt cạnh số đo thật (defaultOpen: mở sẵn, khi bấm từ cột sai số).
+ */
+export function StationAccuracy({ stationId, seriesLead, defaultOpen = false }: {
   stationId: number;
-  accuracy: StationAccuracy | undefined;
   seriesLead: number;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const { data: verification = [] } = useForecastVerification(stationId, open);
-  const lead = accuracy?.byLead.find((l) => l.lead === seriesLead);
-  if (!accuracy || !lead) return null;
+  const [lead, setLead] = useState(seriesLead);
+  const { data: verification = [], isLoading } = useForecastVerification(stationId, true, STORED_DAYS);
+  const series = useMemo(() => storedSeries(verification, lead), [verification, lead]);
+  if (isLoading) return null;
 
-  // Mọi dự báo đã lưu đã có số thật, mới nhất trước (không chỉ mốc seriesLead: những ngày đầu chỉ có dự báo trước 1-2 ngày)
+  // Mọi dự báo đã lưu đã có số thật, mới nhất trước (không chỉ mốc đang xem: những ngày đầu chỉ có dự báo trước 1-2 ngày)
   const stored = [...verification].sort((a, b) => b.forecastDate.localeCompare(a.forecastDate) || a.leadDays - b.leadDays);
   const storedMae = stored.length > 0 ? stored.reduce((s, v) => s + Math.abs(v.predicted - v.actual), 0) / stored.length : null;
-  const data = accuracy.series.map((p) => ({ ...p, label: shortDate(p.date) }));
+  const data = series.data.map((p) => ({ ...p, label: shortDate(p.date) }));
+  const model = modelName(series.model);
+  const note = holdsLatestReading(series.model, lead);
 
   return (
     <div className="mt-3 border-t border-gray-100 pt-2">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs text-gray-500 num">
-          Dự báo trước {seriesLead} ngày ở trạm này thường sai ±{formatNumber(lead.mae)}‰, đúng mức mặn {pct(lead.levelAccuracy)}
+          {series.aiMae != null && series.persistenceMae != null && series.since
+            ? <>Dự báo {model} trước {lead} ngày, lưu từ {shortDate(series.since)}: lệch trung bình ±{formatSalinity(series.aiMae)}‰
+              {' '}(giữ nguyên số đo cũ: ±{formatSalinity(series.persistenceMae)}‰)</>
+            : `Chưa có dự báo trước ${lead} ngày đã lưu và đã có số thật ở trạm này.`}
         </p>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
           className="text-xs font-medium text-primary hover:underline shrink-0">
@@ -200,23 +214,36 @@ export function StationAccuracy({ stationId, accuracy, seriesLead, defaultOpen =
       </div>
       {open && (
         <div className="mt-2">
-          <div className="h-[160px] -mx-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="label" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} minTickGap={24} />
-                <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(v: number, name: string) => [`${formatNumber(v)}‰`, name]} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <ReferenceLine y={SALINITY_THRESHOLD} stroke="#ef4444" strokeDasharray="4 4" />
-                <Line type="monotone" dataKey="actual" name="Số đo thật" stroke="#0F3D5E" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="predicted" name={`Dự báo trước ${seriesLead} ngày`} stroke="#94a3b8"
-                  strokeWidth={2} strokeDasharray="5 4" dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+          <div className="flex flex-wrap items-center gap-1 text-xs text-gray-500">
+            Dự báo trước
+            {STORED_LEADS.map((l) => (
+              <button key={l} type="button" onClick={() => setLead(l)} aria-pressed={l === lead}
+                className={`rounded-full border px-2 py-0.5 ${l === lead ? 'border-primary bg-primary text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-50'}`}>
+                {l} ngày
+              </button>
+            ))}
           </div>
+          {series.count > 0 && (
+            <div className="mt-2 h-[160px] -mx-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="label" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} minTickGap={24} />
+                  <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <Tooltip formatter={(v: number, name: string) => [`${formatSalinity(v)}‰`, name]} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <ReferenceLine y={SALINITY_THRESHOLD} stroke="#ef4444" strokeDasharray="4 4" />
+                  <Line type="monotone" dataKey="actual" name="Số đo thật" stroke="#0F3D5E" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="predicted" name={`Dự báo AI trước ${lead} ngày`} stroke="#94a3b8"
+                    strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
           <p className="mt-1 text-[11px] text-gray-400">
-            Đường nét đứt là dự báo mô hình đưa ra {seriesLead} ngày trước mỗi ngày, khi chạy lại trên số đo đã qua.
+            Đường nét đứt là dự báo {model} app đã đưa ra mỗi sáng, {lead} ngày trước ngày đó, không chạy lại sau.
+            {series.compared > 0 && ` Giữ nguyên số đo cũ là lấy số đo ${lead} ngày trước làm dự báo, tính trên cùng ${series.compared} ngày.`}
+            {note && ` ${note}`}
           </p>
           <div className="mt-3">
             <p className="text-xs font-medium text-gray-700">Dự báo đã lưu so với số đo thật</p>
@@ -249,7 +276,7 @@ export function StationAccuracy({ stationId, accuracy, seriesLead, defaultOpen =
                   </tbody>
                 </table>
                 <p className="mt-1 text-[11px] text-gray-400">
-                  {stored.length} dự báo đã có số thật trong 30 ngày qua, lệch trung bình {formatNumber(storedMae)}‰.
+                  {stored.length} dự báo đã có số thật trong {STORED_DAYS} ngày qua, lệch trung bình {formatNumber(storedMae)}‰.
                 </p>
               </>
             )}
