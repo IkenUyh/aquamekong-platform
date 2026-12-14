@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { MAP_ATTRIBUTION } from '../../utils/attribution';
+import { LockToDelta } from './LockToDelta';
 
 interface MiniMapProps {
   markers: {
@@ -132,6 +133,7 @@ export function MiniMap({ markers, center = [10.0, 105.5], zoom = 7, height = '4
             )}
           </Marker>
         ))}
+        <LockToDelta />
         <InvalidateOnResize />
         <FitToMarkersOnce markers={markers} />
         <FocusMarker marker={focused} markers={markers} refs={markerRefs} />
