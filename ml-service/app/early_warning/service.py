@@ -45,10 +45,11 @@ THRESHOLDS = (4.0, 2.0, 1.0, 0.5)
 # Mùa khô chỉ được chạy lại khi trước đó có ít nhất một năm số đo để học
 MIN_HISTORY_DAYS = 365
 # Số dự báo lấy trung vị của mô hình chỉ ở trạm có số đo từ ít nhất 2 năm trước ngày phát hành, mốc 4–7 ngày
-# (MEDIAN_MAX_HORIZON). Chạy lại các mùa 2023–2026, mỗi mùa học số đo trước mùa đó: ở trạm đủ 2 năm, trung vị sai ít
-# hơn giữ nguyên ở mốc 4–7 ngày trong mọi mùa đo được (mùa khô 2024–25 và 2025–26: 15–19%; mùa khô 2023–24 và mùa mưa
-# 2026: 0,5–9%), còn mốc 1–3 ngày lúc hơn lúc kém (mốc 1 có mùa kém 24%). Trạm dưới 2 năm (phần lớn là trạm mặn ven
-# biển mới lắp) thì trung vị kém hơn giữ nguyên ở mọi mốc trong mùa khô.
+# (MEDIAN_MAX_HORIZON). Chạy lại các mùa khô 2023–2026, mỗi mùa học số đo trước mùa đó (dữ liệu tới 13/12/2026, xem
+# scripts/backtest_long_horizon.py): ở trạm đủ 2 năm, trung vị sai ít hơn giữ nguyên ở mốc 4–7 ngày 10–11% mùa 2024–25,
+# 6–8% mùa 2025–26, còn mùa 2023–24 thì không hơn (kém 6% tới ngang bằng); mốc 1–3 ngày lúc hơn lúc kém (mốc 1 có mùa
+# kém 32%). Trạm dưới 2 năm (phần lớn là trạm mặn ven biển mới lắp) thì trung vị kém hơn giữ nguyên ở mọi mốc
+# trong mùa khô.
 MATURE_DAYS = 730
 MODEL_FROM_LEAD = 4
 
