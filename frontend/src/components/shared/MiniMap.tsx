@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { MAP_ATTRIBUTION } from '../../utils/attribution';
+import { MAP_ATTRIBUTION, MAP_MIN_ZOOM } from '../../utils/attribution';
 
 interface MiniMapProps {
   markers: {
@@ -108,7 +108,8 @@ export function MiniMap({ markers, center = [10.0, 105.5], zoom = 7, height = '4
     <div style={{ height }} className="w-full rounded-lg overflow-hidden border border-gray-200">
       <MapContainer 
         center={center} 
-        zoom={zoom} 
+        zoom={zoom}
+        minZoom={MAP_MIN_ZOOM}
         zoomControl={false}
         className="w-full h-full"
         style={{ background: '#f1f5f9' }}

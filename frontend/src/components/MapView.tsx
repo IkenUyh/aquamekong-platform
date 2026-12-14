@@ -5,7 +5,7 @@ import { MapLegend } from './MapLegend';
 import { MapFlyToStation } from '../hooks/useMapFlyTo';
 import type { GeoJsonFeature } from '../types';
 import type { ColorMetric } from '../utils/metricScales';
-import { MAP_ATTRIBUTION } from '../utils/attribution';
+import { MAP_ATTRIBUTION, MAP_MIN_ZOOM } from '../utils/attribution';
 import type { Feature, GeoJsonObject } from 'geojson';
 import type { Layer } from 'leaflet';
 import provincesData from '../data/mekong-provinces.json';
@@ -57,6 +57,7 @@ export function MapView({ features, selectedStationId, onSelectStation, activeLa
     <MapContainer
       center={MEKONG_CENTER}
       zoom={DEFAULT_ZOOM}
+      minZoom={MAP_MIN_ZOOM}
       className="w-full h-full"
       zoomControl={true}
       id="map-container"
