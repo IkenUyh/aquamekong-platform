@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import L from 'leaflet';
 import { useMap } from 'react-leaflet';
 
-// Khung ĐBSCL tính cả Phú Quốc và trạm ở TP.HCM; không lấy từ lớp tỉnh vì An Giang, Tây Ninh mới kéo khung ra quá xa
-const DELTA_BOUNDS = L.latLngBounds([8.4, 103.8], [11.2, 107.0]);
+// Khung ĐBSCL tính cả Phú Quốc, trạm ở TP.HCM và chừa phía đông để popup trạm sát mép đông không bị cắt; không lấy từ lớp tỉnh vì An Giang, Tây Ninh mới kéo khung ra quá xa
+const DELTA_BOUNDS = L.latLngBounds([8.4, 103.8], [11.2, 107.5]);
 
 /** Không cho kéo ra ngoài ĐBSCL và không zoom xa hơn mức vừa trọn ĐBSCL trong khung bản đồ */
 export function LockToDelta() {
