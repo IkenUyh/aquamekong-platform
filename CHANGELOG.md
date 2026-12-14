@@ -4,6 +4,9 @@ Các thay đổi đáng chú ý của AquaMekong, mới nhất ở trên. Phiên
 
 ## [Chưa phát hành]
 
+### Thêm mới
+- `ml-service/scripts/backtest_long_horizon.py`: chấm trung vị của mô hình rủi ro ở mốc 1–14 ngày, đặt cạnh cách giữ nguyên số mới nhất, chạy lại từng mùa khô như khi học thật. Chạy với dữ liệu tới 13/12/2026, ở trạm đủ 2 năm: mốc 4–7 sai ít hơn giữ nguyên 10–11% ở mùa khô 2024–25 và 6–8% ở mùa khô 2025–26, còn mùa khô 2023–24 thì không hơn (kém 6% tới ngang bằng). Số của bản 0.6.0 (15–19% và 0,5–9%) đo khi hệ thống còn ít trạm và ít số đo hơn. Ở mốc 8–14, mô hình vẫn sai ít hơn 6–10% trong hai mùa 2024–25 và 2025–26, nhưng app vẫn chỉ dự báo tới 7 ngày.
+
 ### Thay đổi
 - Nạp dữ liệu RYNAN hằng ngày tạo luôn các trạm RYNAN có đo mặn chưa có trong hệ thống: từ 40 lên khoảng 100 trạm. Trạm mới có lịch sử từ các file RYNAN đã nạp (từ 12/2024); trạm có dưới 2 năm số đo thì dự báo giữ nguyên số đo mới nhất.
 - Loại 45 trạm có dữ liệu kém cho việc train mô hình: 38 trạm chỉ đo mực nước, và các trạm ngừng gửi số liệu, ngừng đo mặn hoặc có khoảng trống dài (Cống Vĩnh Phong 18, Gò Quao, Hỏa Tiến, Kênh Cấp 10, Minh Hòa, Phước An, Trà Quýt). Trạm và số đo của chúng bị xoá ở lần nạp dữ liệu kế tiếp, danh sách và lý do nằm trong `ml-service/app/ingest/excluded_stations.csv`. An Hiệp có khoảng trống 70 ngày nhưng được giữ vì thuộc đồ thị ST-GNN. Cầu Rạch Chùa - Kênh Gia Vàm ngừng gửi số liệu từ 30/09 nhưng cũng được giữ (đang ở trạng thái ngừng hoạt động), vì nhóm đang chờ RYNAN xác nhận thiết bị và xoá trạm sẽ mất cả lịch sử số đo của nó.
