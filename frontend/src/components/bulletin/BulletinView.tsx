@@ -5,7 +5,7 @@ import { isNativeApp } from '../../platform';
 import { dayLabel } from '../../utils/actionPlan';
 import { bulletinImageFilename, formatBulletinClock, renderBulletinPng } from '../../utils/bulletinImage';
 import { canShareImageFile, shareOrDownloadBulletinImage } from '../../utils/bulletinShare';
-import { BIG_BUTTON, FARMER_DAY_CHIP, farmerDayLabel, farmerVerdict } from '../../utils/farmerMode';
+import { BIG_BUTTON, FARMER_DAY_CHIP, farmerDayLabel, farmerDayRiskText, farmerVerdict } from '../../utils/farmerMode';
 import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { formatDay, formatMeasuredAt, formatNumber } from '../../utils/salinity';
 import { Disclaimer } from '../Disclaimer';
@@ -247,6 +247,7 @@ export function BulletinView({
                                 {d.salinity != null && (
                                   <p className="text-lg num">{formatNumber(d.salinity)}‰</p>
                                 )}
+                                {farmerDayRiskText(d) && <p className="text-base num">{farmerDayRiskText(d)}</p>}
                               </li>
                             ))}
                           </ul>
