@@ -1,4 +1,5 @@
 import type { PlanVerdict, WaterDay, WaterDayStatus } from '../api/fieldApi';
+import { formatSalinity } from './salinity';
 
 /**
  * Chế độ Nông dân: bật/tắt và lựa chọn đã lưu (trạm + cây, hoặc một ruộng đã khai), giữ trong localStorage trên máy.
@@ -111,6 +112,14 @@ export function farmerDayLabel(
       return day.minThreshold != null && day.salinity != null && day.salinity < day.minThreshold ? 'Quá ngọt' : 'Quá mặn';
     default: return 'Chưa biết';
   }
+}
+
+/**
+ * Dòng phụ của ô "Có thể mặn": số trên ô là dự báo (dưới ngưỡng), màu vàng là vì mức có thể lên tới vượt ngưỡng,
+ * nên ghi luôn mức đó để người xem không tưởng app tự mâu thuẫn. Ô khác trả null.
+ */
+export function farmerDayRiskText(day: Pick<WaterDay, 'status' | 'riskSalinity'>): string | null {
+  return day.status === 'RISK' && day.riskSalinity != null ? `có thể tới ${formatSalinity(day.riskSalinity)}‰` : null;
 }
 
 /** Màu ô ngày: như WATER_DAY_CHIP nhưng chữ đậm hơn (chữ lớn, người lớn tuổi, nắng gắt) */

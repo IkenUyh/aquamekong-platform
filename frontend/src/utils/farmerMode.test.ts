@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  CHOICE_KEY, farmerDayLabel, farmerScheduleError, farmerVerdict, FARMER_VERDICT, MODE_KEY, parseChoice,
+  CHOICE_KEY, farmerDayLabel, farmerDayRiskText, farmerScheduleError, farmerVerdict, FARMER_VERDICT, MODE_KEY, parseChoice,
   readFarmerState, resetFarmerMemory, writeFarmerChoice, writeFarmerMode,
 } from './farmerMode';
 import type { WaterDayStatus } from '../api/fieldApi';
@@ -96,6 +96,13 @@ describe('verdict labels', () => {
     expect(farmerDayLabel(d('EXCEED', 3))).toBe('Mặn');
     expect(farmerDayLabel(d('RISK'))).toBe('Có thể mặn');
     expect(farmerDayLabel(d('UNKNOWN'))).toBe('Chưa biết');
+  });
+
+  it('shows the possible peak only on "Có thể mặn" days', () => {
+    expect(farmerDayRiskText({ status: 'RISK', riskSalinity: 1.4 })).toBe('có thể tới 1,40‰');
+    expect(farmerDayRiskText({ status: 'RISK', riskSalinity: null })).toBeNull();
+    expect(farmerDayRiskText({ status: 'SAFE', riskSalinity: 1.4 })).toBeNull();
+    expect(farmerDayRiskText({ status: 'EXCEED', riskSalinity: 5 })).toBeNull();
   });
 
   it('says whether the river is too salty or too fresh for aquaculture', () => {

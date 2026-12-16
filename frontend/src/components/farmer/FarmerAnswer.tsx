@@ -7,7 +7,7 @@ import { useSpeech } from '../../hooks/useSpeech';
 import { isNativeApp } from '../../platform';
 import type { Station } from '../../types';
 import { dayLabel, groupByDay } from '../../utils/actionPlan';
-import { BIG_BUTTON, FARMER_DAY_CHIP, farmerDayLabel, farmerVerdict } from '../../utils/farmerMode';
+import { BIG_BUTTON, FARMER_DAY_CHIP, farmerDayLabel, farmerDayRiskText, farmerVerdict } from '../../utils/farmerMode';
 import { formatMeasuredAt, formatNumber, isReporting } from '../../utils/salinity';
 import { FERTILIZER_DISCLAIMER } from '../../utils/fertilizerPlan';
 import { planSpeech } from '../../utils/speech';
@@ -160,6 +160,7 @@ export function FarmerAnswer({ plan, isLoading, error, crop, station, title, upd
                 <p className="text-lg num">{dayLabel(d.date, today)}</p>
                 <p className="text-lg font-bold leading-snug">{farmerDayLabel(d, aquaculture)}</p>
                 {d.salinity != null && <p className="text-lg num">{formatNumber(d.salinity)}‰</p>}
+                {farmerDayRiskText(d) && <p className="text-base num">{farmerDayRiskText(d)}</p>}
               </li>
             ))}
           </ul>

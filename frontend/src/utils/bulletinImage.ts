@@ -2,7 +2,7 @@ import type { BulletinDto, BulletinRow, BulletinStation } from '../api/bulletinA
 import type { PlanVerdict, WaterDayStatus } from '../api/fieldApi';
 import { DISCLAIMER_TEXT } from '../components/Disclaimer';
 import { dayLabel } from './actionPlan';
-import { farmerDayLabel, farmerVerdict } from './farmerMode';
+import { farmerDayLabel, farmerDayRiskText, farmerVerdict } from './farmerMode';
 import { FERTILIZER_DISCLAIMER } from './fertilizerPlan';
 import { formatDay, formatMeasuredAt, formatNumber } from './salinity';
 import { provinceLabel } from './province';
@@ -10,6 +10,8 @@ import { provinceLabel } from './province';
 const WIDTH = 1080;
 const PADDING_X = 48;
 const CONTENT_W = WIDTH - PADDING_X * 2;
+/** Ô ngày: thứ, nhãn, độ mặn và dòng "có thể tới" của ô Có thể mặn */
+const DAY_CELL_H = 144;
 const FONT_FAMILY = `'Inter', 'Noto Sans', 'Segoe UI', system-ui, -apple-system, sans-serif`;
 
 const VERDICT_PALETTE: Record<PlanVerdict, { bg: string; border: string; text: string }> = {
@@ -197,7 +199,7 @@ function measureRowHeight(
 
   if (row.days.length > 0) {
     const rowsCount = Math.ceil(row.days.length / 4);
-    h += 10 + rowsCount * 114 + (rowsCount - 1) * 12;
+    h += 10 + rowsCount * DAY_CELL_H + (rowsCount - 1) * 12;
   }
 
   return h + 20;
@@ -467,7 +469,7 @@ export async function renderBulletinPng(bulletin: BulletinDto, shareUrl?: string
         const today = row.days[0].date;
         const gap = 12;
         const cellW = (innerW - gap * 3) / 4;
-        const cellH = 114;
+        const cellH = DAY_CELL_H;
         row.days.forEach((d, idx) => {
           const col = idx % 4;
           const rIdx = Math.floor(idx / 4);
@@ -486,6 +488,12 @@ export async function renderBulletinPng(bulletin: BulletinDto, shareUrl?: string
           ctx.font = fontSpec(23, 600);
           const salText = d.salinity != null ? `${formatNumber(d.salinity)}‰` : '—';
           ctx.fillText(salText, cx + 14, cellY + 74);
+
+          const riskText = farmerDayRiskText(d);
+          if (riskText) {
+            ctx.font = fontSpec(20, 400);
+            ctx.fillText(riskText, cx + 14, cellY + 106);
+          }
         });
         const rowsCount = Math.ceil(row.days.length / 4);
         cy += rowsCount * cellH + (rowsCount - 1) * gap;
