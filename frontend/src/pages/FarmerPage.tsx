@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FarmerAnswer } from '../components/farmer/FarmerAnswer';
 import { FarmerSetup } from '../components/farmer/FarmerSetup';
@@ -19,6 +19,8 @@ export function FarmerPage() {
   const { user } = useAuth();
   const { choice, setChoice, setOn } = useFarmerMode();
   const [editing, setEditing] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const toTop = () => scrollRef.current?.scrollTo?.(0, 0);
   const navigate = useNavigate();
   const { data: stations = [] } = useStationsList();
   const { data: crops = [] } = useCrops();
@@ -49,7 +51,8 @@ export function FarmerPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gray-50 text-lg text-gray-900">
+    // body bị overflow: hidden (index.css), nên trang tự cuộn trong khung cao đúng màn hình
+    <div ref={scrollRef} className="flex h-dvh flex-col overflow-y-auto bg-gray-50 text-lg text-gray-900">
       <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 bg-primary px-4 py-2">
         <Logo tone="light" textClassName="hidden min-[400px]:inline" />
         <button type="button" onClick={leave}
@@ -67,12 +70,12 @@ export function FarmerPage() {
         )}
         {!choice || editing ? (
           <FarmerSetup stations={stations} crops={crops} fields={myFields} initial={choice}
-            onDone={(c) => { setChoice(c); setEditing(false); window.scrollTo?.(0, 0); }}
+            onDone={(c) => { setChoice(c); setEditing(false); toTop(); }}
             onCancel={choice ? () => setEditing(false) : undefined} />
         ) : (
           <FarmerAnswer plan={q.data} isLoading={q.isLoading} error={q.error} crop={crop} station={station}
             title={title} updatedAt={q.dataUpdatedAt}
-            onChange={() => { setEditing(true); window.scrollTo?.(0, 0); }}
+            onChange={() => { setEditing(true); toTop(); }}
             onRetry={() => { void q.refetch(); }} />
         )}
       </main>
