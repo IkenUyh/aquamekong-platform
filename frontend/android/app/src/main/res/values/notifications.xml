@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Màu nhấn của thông báo (navy, primary-700 của web) -->
+    <color name="notification_accent">#0F3D5E</color>
+    <!-- Kênh thông báo mặc định cho FCM, tạo trong MainActivity -->
+    <string name="notification_channel_id" translatable="false">alerts</string>
+    <string name="notification_channel_name">Cảnh báo độ mặn</string>
+    <string name="notification_channel_description">Báo khi trạm vượt ngưỡng độ mặn hoặc có cảnh báo mới</string>
+</resources>
